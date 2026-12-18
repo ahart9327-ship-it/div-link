@@ -1,6 +1,8 @@
 // Divinity app link server: turns a 6-digit code from the bot (.div link) into the hero save.
 // Needs env vars: DIV_SUPABASE_URL, DIV_SUPABASE_KEY (service_role key). Must be the SAME Supabase project the bot uses for links.
 const express = require('express');
+const path = require('path');
+const fs = require('fs');
 const { createClient } = require('@supabase/supabase-js');
 
 const url = process.env.DIV_SUPABASE_URL || process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -30,7 +32,10 @@ function limited(ip, add) {
   return t.n > 5 || fails.n > 60;
 }
 
-app.get('/', (req, res) => res.type('text').send('Divinity link server is running.'));
+app.get('/health', (req, res) => res.type('text').send('Divinity link server is running.'));
+// If index.html (the Divinity app) sits next to this file, serve it at / so the game and the link API share one address
+const INDEX = path.join(__dirname, 'index.html');
+app.get('/', (req, res) => fs.existsSync(INDEX) ? res.sendFile(INDEX) : res.type('text').send('Divinity link server is running.'));
 
 app.options('/api/div/redeem', cors);
 app.post('/api/div/redeem', cors, async (req, res) => {
