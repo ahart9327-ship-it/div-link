@@ -60,7 +60,8 @@ app.post('/api/div/push', cors, async (req, res) => {
 const chatLast = new Map();
 let chatSends = 0;
 const MUTED = new Set(String(process.env.DIV_CHAT_MUTED || '').split(',').map((x) => x.trim()).filter(Boolean));   // jids, comma separated
-const clean = (s, n) => String(s || '').replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+const LONE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;   // half characters break the database JSON
+const clean = (s, n, plain) => Array.from((plain ? String(s || '').normalize('NFKC') : String(s || '')).replace(LONE, '').replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, n).join('');
 async function authed(jid, token) {
   if (!jid || !token) return false;
   const { data: row, error } = await sb.from('div_sync').select('token_hash').eq('jid', String(jid)).maybeSingle();
@@ -73,7 +74,7 @@ app.options('/api/div/chat/send', cors);
 app.post('/api/div/chat/send', cors, async (req, res) => {
   try {
     const { jid, token } = req.body || {};
-    const text = clean(req.body?.text, 200), name = clean(req.body?.name, 24) || 'Hunter';
+    const text = clean(req.body?.text, 200), name = clean(req.body?.name, 24, true) || 'Hunter';
     if (!text) return res.status(400).json({ error: 'Type a message first.' });
     if (limited(req.ip, false)) return res.status(429).json({ error: 'Too many tries. Wait a few minutes.' });
     if (!(await authed(jid, token))) { limited(req.ip, true); return res.status(403).json({ error: 'Link your WhatsApp hero first (Hero > Link WhatsApp hero).' }); }
