@@ -116,6 +116,73 @@ app.post('/api/div/board', cors, async (req, res) => {
   } catch (e) { console.error('board', e); res.status(500).json({ error: 'Server error.' }); }
 });
 
+// ---- Live market, hunter search and orders (the bot does the real work; see bot snapshotMarket / runOrder) ----
+const meId = (jid) => (jid ? sha(String(jid)).slice(0, 10) : null);
+async function boardRows(key) {
+  const { data, error } = await sb.from('div_board').select('rows,updated_at').eq('key', key).maybeSingle();
+  if (error) throw error;
+  return { rows: data?.rows || [], updated: data?.updated_at || null };
+}
+app.options('/api/div/market', cors);
+app.post('/api/div/market', cors, async (req, res) => {
+  try {
+    const me = meId(req.body?.jid), b = await boardRows('market');
+    res.set('Cache-Control', 'no-store');
+    res.json({ ok: true, updated: b.updated, rows: b.rows.filter((r) => r.exp > Date.now()).map((r) => ({ ...r, mine: !!me && r.su === me, su: undefined })) });
+  } catch (e) { console.error('market', e); res.status(500).json({ error: 'Server error.' }); }
+});
+
+app.options('/api/div/hunters', cors);
+app.post('/api/div/hunters', cors, async (req, res) => {
+  try {
+    const { jid, token } = req.body || {};
+    if (limited(req.ip, false)) return res.status(429).json({ error: 'Too many tries. Wait a few minutes.' });
+    if (!(await authed(jid, token))) { limited(req.ip, true); return res.status(403).json({ error: 'Link your WhatsApp hero first.' }); }
+    const q = clean(req.body?.q, 24, true).toLowerCase(), me = meId(jid), b = await boardRows('hunters');
+    const rows = b.rows.filter((r) => r.u !== me && (!q || String(r.name).normalize('NFKC').toLowerCase().includes(q))).sort((a, c) => c.level - a.level).slice(0, 15);
+    res.json({ ok: true, rows });
+  } catch (e) { console.error('hunters', e); res.status(500).json({ error: 'Server error.' }); }
+});
+
+const orderLast = new Map();
+app.options('/api/div/order', cors);
+app.post('/api/div/order', cors, async (req, res) => {
+  try {
+    const { jid, token, kind } = req.body || {};
+    if (limited(req.ip, false)) return res.status(429).json({ error: 'Too many tries. Wait a few minutes.' });
+    if (!(await authed(jid, token))) { limited(req.ip, true); return res.status(403).json({ error: 'Link your WhatsApp hero first (Hero > Link WhatsApp hero).' }); }
+    let payload;
+    if (kind === 'buy') {
+      const lid = String(req.body.lid || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+      if (!lid) return res.status(400).json({ error: 'No listing chosen.' });
+      payload = { lid };
+    } else if (kind === 'gift') {
+      const to = String(req.body.to || '').replace(/[^a-f0-9]/g, '').slice(0, 10), amount = Math.floor(Number(req.body.amount));
+      if (to.length !== 10) return res.status(400).json({ error: 'Choose a hunter first.' });
+      if (!Number.isFinite(amount) || amount < 100 || amount > 500000) return res.status(400).json({ error: 'A gift is 100 to 500,000 gold.' });
+      payload = { to, amount, msg: clean(req.body.msg, 80) };
+    } else return res.status(400).json({ error: 'Unknown order.' });
+    if (Date.now() - (orderLast.get(jid) || 0) < 3000) return res.status(429).json({ error: 'Wait a few seconds between orders.' });
+    orderLast.set(jid, Date.now());
+    const { count } = await sb.from('div_orders').select('id', { count: 'exact', head: true }).eq('jid', String(jid)).in('status', ['pending', 'working']);
+    if ((count || 0) >= 3) return res.status(429).json({ error: 'You already have orders waiting for the bot.' });
+    const { data, error } = await sb.from('div_orders').insert({ jid: String(jid), kind, payload }).select('id').single();
+    if (error) { console.error('order', error); return res.status(500).json({ error: 'Server error: ' + error.message }); }
+    res.json({ ok: true, id: data.id });
+  } catch (e) { console.error('order', e); res.status(500).json({ error: 'Server error.' }); }
+});
+app.options('/api/div/order/status', cors);
+app.post('/api/div/order/status', cors, async (req, res) => {
+  try {
+    const { jid, token } = req.body || {}, id = parseInt(req.body?.id, 10);
+    if (!id || !(await authed(jid, token))) return res.status(403).json({ error: 'Not linked.' });
+    const { data, error } = await sb.from('div_orders').select('status,result').eq('id', id).eq('jid', String(jid)).maybeSingle();
+    if (error || !data) return res.status(404).json({ error: 'Order not found.' });
+    res.set('Cache-Control', 'no-store');
+    res.json({ ok: true, status: data.status, result: data.status === 'done' ? data.result : null });
+  } catch (e) { console.error('order status', e); res.status(500).json({ error: 'Server error.' }); }
+});
+
 app.get('/health', (req, res) => res.type('text').send('Divinity link server is running.'));
 // If index.html (the Divinity app) sits next to this file, serve it at / so the game and the link API share one address
 const INDEX = path.join(__dirname, 'index.html');

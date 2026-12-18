@@ -7964,7 +7964,7 @@ async function render(){try{p=await DIV.load(J)}catch(e){p=null}
 const s=$('scr');s.textContent='';s.className='';const nav=$('nav'),top=$('top');nav.textContent='';top.textContent='';
 if(!p||!p.cls){nav.hidden=true;top.append(el('b','logo','⚔️ Divinity'));return p?pickClass(s):pickRace(s)}
 nav.hidden=false;const fight=!!p.enemy;if(fight&&tab!=='chat')tab='battle';
-top.append(el('b','logo',p.name+' · Lv '+p.level),el('span','gold','🪙 '+Math.floor(p.gold).toLocaleString()));
+top.append(el('b','logo',disp(p.name)+' · Lv '+p.level),el('span','gold','🪙 '+Math.floor(p.gold).toLocaleString()));
 for(const[k,i,l]of NAV){const b=el('button',k==tab?'on':'');b.append(el('span','ni',i),el('small','',l));if(k=='chat'&&unread)b.append(el('em','dot'));b.onclick=()=>{tab=k;if(k=='chat')unread=0;render()};nav.append(b)}
 ({home,battle:fight?fightScr:battleMenu,hero,world,chat:chatScr})[tab](s)}
 let unread=0;
@@ -8021,7 +8021,10 @@ const t=el('textarea');t.rows=5;t.readOnly=true;t.value=code;t.onfocus=()=>t.sel
 /* chat: WhatsApp style */
 const col=n=>{let h=0;for(const c of String(n))h=(h*31+c.charCodeAt(0))%360;return'hsl('+h+',70%,68%)'};
 const hm=ts=>new Date(ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
-function drawChat(){const b=$('cmsgs');if(!b)return;b.textContent='';let prev=null;for(const r of msgs.slice(-60)){const me=r.u===UID,w=el('div','m '+(me?'me':'ot')+(prev===r.u?' same':''));if(!me&&prev!==r.u){const n=el('div','mn',r.n);n.style.color=col(r.n);w.append(n)}w.append(el('span','',r.t),el('i','',hm(r.ts)));b.append(w);prev=r.u}b.scrollTop=b.scrollHeight}
+function drawChat(){const b=$('cmsgs');if(!b)return;b.textContent='';let prev=null;for(const r of msgs.slice(-60)){const me=r.u===UID,w=el('div','m '+(me?'me':'ot')+(prev===r.u?' same':''));if(!me&&prev!==r.u){const n=el('div','mn',disp(r.n));n.style.color=col(r.n);w.append(n)}w.append(el('span','',r.t),el('i','',hm(r.ts)));b.append(w);prev=r.u}b.scrollTop=b.scrollHeight}
+/* names: show plain letters, and hide characters this phone's font cannot draw (display only, the save is never changed) */
+const _tofu=(()=>{try{const c=document.createElement('canvas');c.width=c.height=28;const x=c.getContext('2d',{willReadFrequently:true});x.font='18px sans-serif';x.textBaseline='top';const draw=ch=>{x.clearRect(0,0,28,28);x.fillText(ch,2,2);return x.getImageData(0,0,28,28).data.join()};const bad=draw('\u{10FFFF}'),bad2=draw('\uFFFF'),cache={};return ch=>{if(ch in cache)return cache[ch];let r=false;try{const d=draw(ch);r=d===bad||d===bad2}catch(e){}return cache[ch]=r}}catch(e){return()=>false}})();
+function disp(n){let s=String(n==null?'':n);try{s=s.normalize('NFKC')}catch(e){}return Array.from(s).filter(ch=>ch.codePointAt(0)<128||!_tofu(ch)).join('').replace(/\s+/g,' ').trim()||'Hunter'}
 const CHAT_API=LINK_API.replace('/redeem','/chat');let chatLast=0,chatTimer=0,chatOnline=false,chatFirst=true;
 const chatLink=()=>{try{return JSON.parse(localStorage.getItem('divlink')||'null')}catch(e){return null}};
 const chatSub=()=>{const s=$('chsub');if(s)s.textContent=chatOnline?'online · all hunters':'connecting…'};
@@ -8216,10 +8219,42 @@ const b1=btn('🏰 Tower',()=>{kind='tower';draw()},kind=='tower'?'go':'ghost'),
 if(!j.rows.length)box.append(el('p','mnote',kind=='pvp'?'No PvP duels fought yet.':'Nobody has entered the Tower yet.'));
 const med=['🥇','🥈','🥉'];
 for(const r of j.rows.slice(0,50)){const d=el('div');d.style.cssText='display:flex;justify-content:space-between;gap:8px;padding:7px 4px;border-bottom:1px solid var(--line);font-size:14px'+(r.me?';background:#2a1f4d;border-radius:8px;font-weight:700':'');
-const l=el('span','',(med[r.pos-1]||r.pos+'.')+' '+r.name),rt=el('span','',kind=='pvp'?r.w+'W/'+(r.n-r.w)+'L · Lv '+r.level+(r.st>1?' · 🔥'+r.st:''):'Floor '+r.floor+' · Lv '+r.level);rt.style.opacity='.8';d.append(l,rt);box.append(d)}
+const l=el('span','',(med[r.pos-1]||r.pos+'.')+' '+disp(r.name)),rt=el('span','',kind=='pvp'?r.w+'W/'+(r.n-r.w)+'L · Lv '+r.level+(r.st>1?' · 🔥'+r.st:''):'Floor '+r.floor+' · Lv '+r.level);rt.style.opacity='.8';d.append(l,rt);box.append(d)}
 if(j.updated){const m=Math.max(0,Math.round((Date.now()-new Date(j.updated).getTime())/6e4));box.append(el('p','mnote','Live from the bot · updated '+(m<1?'just now':m+' min ago')))}};
 openCustom('🏆 Leaderboard',box);draw()}
-const FLOW={pet:petsFlow,army:armyFlow,guild:guildFlow,market:marketFlow,party:partyFlow,duel:duelFlow,pvp:duelFlow,gift:giftFlow,npc:npcFlow,title:titleFlow,races:raceFlow,changerace:raceFlow,hybrid:raceFlow,aura:auraFlow,reforge:reforgeFlow,mend:mendFlow,sell:sellFlow,gems:gemFlow,vipshop:vipFlow,top:boardFlow};
+/* ===== live market + gifts (real WhatsApp players; the bot does the real work) ===== */
+const MARKET_API=LINK_API.replace('/redeem','/market'),ORDER_API=LINK_API.replace('/redeem','/order'),HUNT_API=LINK_API.replace('/redeem','/hunters');
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(async r=>{const j=await r.json().catch(()=>null);if(!r.ok||!j||!j.ok)throw new Error((j&&j.error)||'Server error ('+r.status+')');return j});
+async function placeOrder(kind,body){const L=chatLink();if(!L)throw new Error('Link your WhatsApp hero first.');
+const j=await post(ORDER_API,Object.assign({jid:L.jid,token:L.token,kind},body));
+for(let i=0;i<40;i++){await wait(1500);let s;try{s=await post(ORDER_API+'/status',{jid:L.jid,token:L.token,id:j.id})}catch(e){continue}
+if(s.status==='done')return s.result||{ok:false,msg:'No answer from the bot.'}}
+throw new Error('The bot did not answer in time. Is it online? The order may still go through, check WhatsApp.')}
+function showResult(r){const L=chatLink(),t=el('p','',strip(r.msg||(r.ok?'Done.':'Not done.')));t.style.whiteSpace='pre-wrap';const n=[t];
+if(r.ok&&r.hero)n.push(el('p','mnote','Your WhatsApp hero changed. Tap below to update the hero in this app too.'),btn('🔄 Update my app hero',()=>saveHero(r.hero,{jid:L.jid,token:L.token}),'go'));
+n.push(btn('Close',closeSheet,'ghost'));openCustom(r.ok?'✅ Done':'❌ Not done',...n)}
+const statTxt=s=>s?Object.entries(s).map(([k,v])=>k.toUpperCase()+' +'+v).join(' · '):'';
+function liveMarketFlow(){const L=chatLink();
+if(!L)return menu('🛒 Market',[['🔗 Link WhatsApp hero',linkPanel,'go'],['🏠 App-only market (offline)',marketFlow,'ghost']],null,'The live market uses your WhatsApp hero. Link it first.');
+const box=el('div','mn'),q=el('input'),list=el('div'),foot=el('p','mnote','Loading the market…');let rows=[];
+q.placeholder='Search (name, rarity, slot)';q.style.cssText='width:100%;box-sizing:border-box;margin-bottom:8px';
+const detail=r=>{const info=[(r.kind==='gear'?'Gear'+(r.slot?' · '+r.slot:'')+(r.rarity?' · '+r.rarity:''):r.kind==='potion'?'Potion / item':'Material')+(r.qty>1?' · ×'+r.qty:''),statTxt(r.stats),'Seller: '+disp(r.seller),'Price: 🪙 '+r.price.toLocaleString()].filter(Boolean).join('\n');
+const t=el('p','',info);t.style.whiteSpace='pre-wrap';
+const buy=async()=>{openCustom('Buying…',el('p','','Asking the bot…'));try{showResult(await placeOrder('buy',{lid:r.lid}))}catch(e){openCustom('Could not buy',el('p','err',e.message),btn('◀ Back',liveMarketFlow,'ghost'))}};
+openCustom(r.name,t,...(r.mine?[el('p','mnote','This is your listing. Cancel it on WhatsApp: .div market cancel '+r.lid)]:[btn('🛒 Buy for 🪙 '+r.price.toLocaleString(),()=>sure('Buy '+r.name+' for 🪙 '+r.price.toLocaleString()+' with your WhatsApp hero’s gold? Progress made only in this app is replaced when you update the app hero afterwards, so send it to WhatsApp first if unsure.',buy,()=>detail(r)),'go')]),btn('◀ Back',liveMarketFlow,'ghost'))};
+const draw=()=>{list.textContent='';const t=q.value.trim().toLowerCase(),f=rows.filter(r=>!t||(r.name+' '+(r.rarity||'')+' '+(r.slot||'')+' '+r.kind).toLowerCase().includes(t));
+if(!f.length)list.append(el('p','mnote',rows.length?'No match.':'Nothing for sale yet. List items on WhatsApp: .div market sell'));
+for(const r of f.slice(0,60))list.append(btn((r.mine?'🏷️ ':r.kind==='gear'?'🛡️ ':r.kind==='potion'?'🧪 ':'📦 ')+r.name+(r.qty>1?' ×'+r.qty:'')+' · 🪙 '+short(r.price),()=>detail(r),'mb'))};
+q.oninput=draw;box.append(q,list,foot,btn('🔄 Refresh',liveMarketFlow,'mb ghost'),btn('🏠 App-only market (offline)',marketFlow,'mb ghost'));openCustom('🛒 Live market',box);
+post(MARKET_API,{jid:L.jid}).then(j=>{rows=j.rows;const m=j.updated?Math.max(0,Math.round((Date.now()-new Date(j.updated).getTime())/6e4)):null;foot.textContent='Real listings from the bot'+(m==null?'':' · updated '+(m<1?'just now':m+' min ago'))+'. To sell, use .div market sell on WhatsApp.';draw()}).catch(e=>{foot.textContent='';foot.className='err';foot.textContent='Could not load the market: '+e.message})}
+function liveGiftFlow(){const L=chatLink();if(!L)return giftFlow();
+const inp=el('input'),list=el('div');inp.placeholder='Type part of a hunter’s name';inp.style.cssText='width:100%;box-sizing:border-box;margin-bottom:8px';let tm=0;
+const search=async()=>{list.textContent='';list.append(el('p','mnote','Searching…'));let j;try{j=await post(HUNT_API,{jid:L.jid,token:L.token,q:inp.value})}catch(e){list.textContent='';list.append(el('p','err','Could not load hunters: '+e.message));return}
+list.textContent='';if(!j.rows.length)list.append(el('p','mnote','No hunter found.'));for(const u of j.rows)list.append(btn('🧑 '+disp(u.name)+' · Lv '+u.level,()=>giftTo(u),'mb'))};
+inp.oninput=()=>{clearTimeout(tm);tm=setTimeout(search,350)};openCustom('🎁 Send gold to…',inp,list);search()}
+function giftTo(u){const B=liveGiftFlow;amounts('How much gold?',[100,1000,5000,10000,50000,100000,500000],n=>picker('Add a message',MSGS.map(m=>['💬 '+m,()=>sendGift(u,n,m)]),()=>giftTo(u),'To '+disp(u.name)+' · 🪙 '+n.toLocaleString()),B,'100 to 500,000 per gift, paid from your WhatsApp hero’s gold.')}
+async function sendGift(u,n,m){openCustom('Sending…',el('p','','Sending 🪙 '+n.toLocaleString()+' to '+disp(u.name)+'…'));try{showResult(await placeOrder('gift',{to:u.u,amount:n,msg:m}))}catch(e){openCustom('Could not send',el('p','err',e.message),btn('◀ Back',liveGiftFlow,'ghost'))}}
+const FLOW={pet:petsFlow,army:armyFlow,guild:guildFlow,market:liveMarketFlow,party:partyFlow,duel:duelFlow,pvp:duelFlow,gift:liveGiftFlow,npc:npcFlow,title:titleFlow,races:raceFlow,changerace:raceFlow,hybrid:raceFlow,aura:auraFlow,reforge:reforgeFlow,mend:mendFlow,sell:sellFlow,gems:gemFlow,vipshop:vipFlow,top:boardFlow};
 /* ================= ACCOUNT: keypad link, refresh, unlink, backup, install ================= */
 const linked=()=>{try{return !!JSON.parse(localStorage.getItem('divlink')||'null')}catch(e){return false}};
 function digitPad(title,len,fn,info,extra){let v='';const box=el('div','mn');if(info)box.append(el('p','mnote',info));const show=el('div','codeshow','______');box.append(show);
