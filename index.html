@@ -8205,7 +8205,21 @@ menu('🌟 Ultra shop',it.length?items:[],B,it.length?'Ultra members only. Gold:
 async function doFlow(){const t=await cmd('do');const B=npcFlow;const a=rowsOf(t,/`([a-z]+)`\s+—\s+(.+)$/gm);
 picker('🎯 Town activities',a.map(m=>[strip(m[2]),()=>go('do '+m[1],doFlow)]),B,null,'Nothing to do here.')}
 /* map tile commands to flows */
-const FLOW={pet:petsFlow,army:armyFlow,guild:guildFlow,market:marketFlow,party:partyFlow,duel:duelFlow,pvp:duelFlow,gift:giftFlow,npc:npcFlow,title:titleFlow,races:raceFlow,changerace:raceFlow,hybrid:raceFlow,aura:auraFlow,reforge:reforgeFlow,mend:mendFlow,sell:sellFlow,gems:gemFlow,vipshop:vipFlow};
+/* live leaderboard (from the bot's real players) */
+const BOARD_API=LINK_API.replace('/redeem','/board');
+function boardFlow(){const box=el('div','mn');let kind='tower';
+const draw=async()=>{box.textContent='';box.append(el('p','mnote','Loading…'));let j;
+try{const L=chatLink();const r=await fetch(BOARD_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind,jid:L&&L.jid})});j=await r.json();if(!r.ok||!j.ok)throw 0}catch(e){box.textContent='';box.append(el('p','err','Could not load the live ranking. Try again in a minute.'),btn('🔄 Retry',draw,'ghost'));return}
+box.textContent='';
+const t=el('div');t.style.cssText='display:flex;gap:8px;margin-bottom:8px';
+const b1=btn('🏰 Tower',()=>{kind='tower';draw()},kind=='tower'?'go':'ghost'),b2=btn('⚔️ PvP',()=>{kind='pvp';draw()},kind=='pvp'?'go':'ghost');t.append(b1,b2);box.append(t);
+if(!j.rows.length)box.append(el('p','mnote',kind=='pvp'?'No PvP duels fought yet.':'Nobody has entered the Tower yet.'));
+const med=['🥇','🥈','🥉'];
+for(const r of j.rows.slice(0,50)){const d=el('div');d.style.cssText='display:flex;justify-content:space-between;gap:8px;padding:7px 4px;border-bottom:1px solid var(--line);font-size:14px'+(r.me?';background:#2a1f4d;border-radius:8px;font-weight:700':'');
+const l=el('span','',(med[r.pos-1]||r.pos+'.')+' '+r.name),rt=el('span','',kind=='pvp'?r.w+'W/'+(r.n-r.w)+'L · Lv '+r.level+(r.st>1?' · 🔥'+r.st:''):'Floor '+r.floor+' · Lv '+r.level);rt.style.opacity='.8';d.append(l,rt);box.append(d)}
+if(j.updated){const m=Math.max(0,Math.round((Date.now()-new Date(j.updated).getTime())/6e4));box.append(el('p','mnote','Live from the bot · updated '+(m<1?'just now':m+' min ago')))}};
+openCustom('🏆 Leaderboard',box);draw()}
+const FLOW={pet:petsFlow,army:armyFlow,guild:guildFlow,market:marketFlow,party:partyFlow,duel:duelFlow,pvp:duelFlow,gift:giftFlow,npc:npcFlow,title:titleFlow,races:raceFlow,changerace:raceFlow,hybrid:raceFlow,aura:auraFlow,reforge:reforgeFlow,mend:mendFlow,sell:sellFlow,gems:gemFlow,vipshop:vipFlow,top:boardFlow};
 /* ================= ACCOUNT: keypad link, refresh, unlink, backup, install ================= */
 const linked=()=>{try{return !!JSON.parse(localStorage.getItem('divlink')||'null')}catch(e){return false}};
 function digitPad(title,len,fn,info,extra){let v='';const box=el('div','mn');if(info)box.append(el('p','mnote',info));const show=el('div','codeshow','______');box.append(show);

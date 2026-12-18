@@ -101,6 +101,20 @@ app.post('/api/div/chat/list', cors, async (req, res) => {
   } catch (e) { console.error('chat list', e); res.status(500).json({ error: 'Server error.' }); }
 });
 
+// ---- Live leaderboards: the bot pushes top-100 snapshots into div_board; the app reads them here ----
+app.options('/api/div/board', cors);
+app.post('/api/div/board', cors, async (req, res) => {
+  try {
+    const kind = req.body?.kind === 'pvp' ? 'pvp' : 'tower';
+    const me = req.body?.jid ? sha(String(req.body.jid)).slice(0, 10) : null;
+    const { data, error } = await sb.from('div_board').select('rows,updated_at').eq('key', kind).maybeSingle();
+    if (error) { console.error('board', error); return res.status(500).json({ error: 'Server error: ' + error.message }); }
+    const rows = (data?.rows || []).map((r, i) => ({ ...r, pos: i + 1, me: !!me && r.u === me, u: undefined }));
+    res.set('Cache-Control', 'no-store');
+    res.json({ ok: true, kind, rows, updated: data?.updated_at || null });
+  } catch (e) { console.error('board', e); res.status(500).json({ error: 'Server error.' }); }
+});
+
 app.get('/health', (req, res) => res.type('text').send('Divinity link server is running.'));
 // If index.html (the Divinity app) sits next to this file, serve it at / so the game and the link API share one address
 const INDEX = path.join(__dirname, 'index.html');
