@@ -8022,13 +8022,20 @@ const t=el('textarea');t.rows=5;t.readOnly=true;t.value=code;t.onfocus=()=>t.sel
 const col=n=>{let h=0;for(const c of String(n))h=(h*31+c.charCodeAt(0))%360;return'hsl('+h+',70%,68%)'};
 const hm=ts=>new Date(ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 function drawChat(){const b=$('cmsgs');if(!b)return;b.textContent='';let prev=null;for(const r of msgs.slice(-60)){const me=r.u===UID,w=el('div','m '+(me?'me':'ot')+(prev===r.u?' same':''));if(!me&&prev!==r.u){const n=el('div','mn',r.n);n.style.color=col(r.n);w.append(n)}w.append(el('span','',r.t),el('i','',hm(r.ts)));b.append(w);prev=r.u}b.scrollTop=b.scrollHeight}
-function chatScr(s){s.className='chatscr';const h=el('div','ch');h.append(el('span','av','⚔️'),(()=>{const d=el('div');d.append(el('b','','Hunters’ Lounge'),el('small','',db?'online · all hunters':'local only (offline)'));return d})());
-const m=el('div','cm');m.id='cmsgs';const f=el('form','cf'),i=el('input');i.placeholder='Message';i.maxLength=200;i.autocomplete='off';const sb=el('button','send','➤');f.append(i,sb);
-f.onsubmit=async e=>{e.preventDefault();const t=i.value.trim().slice(0,200);if(!t)return;i.value='';const r={n:p?p.name:'Hunter',t,ts:Date.now(),u:UID};
-if(db)try{await db.doc('chat/'+r.ts+'-'+UID).set(r);return}catch(x){}msgs.push(r);drawChat()};
-s.append(h,m,f);drawChat()}
-async function initChat(){try{db=window.claude&&await claude.use('db')}catch(e){db=null}
-if(db)try{db.collection('chat').orderBy('ts','desc').limit(60).onSnapshot(sn=>{const a=sn.docs.map(d=>d.data()).reverse();if(msgs.length&&a.length>msgs.length&&tab!=='chat')unread=1;msgs=a;drawChat();if(unread)render()},()=>{db=null})}catch(e){db=null}}
+const CHAT_API=LINK_API.replace('/redeem','/chat');let chatLast=0,chatTimer=0,chatOnline=false,chatFirst=true;
+const chatLink=()=>{try{return JSON.parse(localStorage.getItem('divlink')||'null')}catch(e){return null}};
+const chatSub=()=>{const s=$('chsub');if(s)s.textContent=chatOnline?'online · all hunters':'connecting…'};
+const sysMsg=t=>{msgs.push({n:'System',t,ts:Date.now(),u:'sys'});drawChat()};
+async function chatPoll(){clearTimeout(chatTimer);const L=chatLink();
+try{const r=await fetch(CHAT_API+'/list',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jid:L&&L.jid,after:chatLast})});const j=await r.json();if(!r.ok||!j.ok)throw 0;chatOnline=true;
+if(j.msgs.length){for(const x of j.msgs){chatLast=Math.max(chatLast,x.id);msgs.push({n:x.n,t:x.t,ts:x.ts,u:x.me?UID:'o'+x.u})}msgs=msgs.slice(-100);if(tab==='chat')drawChat();else if(!chatFirst){unread=1;render()}}chatFirst=false}catch(e){chatOnline=false}
+chatSub();chatTimer=setTimeout(chatPoll,document.hidden?30000:tab==='chat'?3000:15000)}
+function chatScr(s){s.className='chatscr';const h=el('div','ch');h.append(el('span','av','⚔️'),(()=>{const d=el('div'),sm=el('small','','connecting…');sm.id='chsub';d.append(el('b','','Hunters’ Lounge'),sm);return d})());
+const m=el('div','cm');m.id='cmsgs';const f=el('form','cf'),i=el('input'),L=chatLink();i.placeholder=L?'Message':'Link your WhatsApp hero to chat';i.disabled=!L;i.maxLength=200;i.autocomplete='off';const sb=el('button','send','➤');sb.disabled=!L;f.append(i,sb);
+f.onsubmit=async e=>{e.preventDefault();const t=i.value.trim().slice(0,200);if(!t||!L)return;i.value='';
+try{const r=await fetch(CHAT_API+'/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jid:L.jid,token:L.token,name:p?p.name:'Hunter',text:t})});const j=await r.json();if(!r.ok||!j.ok){i.value=t;sysMsg((j&&j.error)||'Could not send.')}else chatPoll()}catch(x){i.value=t;sysMsg('Could not reach the server. Try again.')}};
+s.append(h,m,f);chatSub();drawChat();chatPoll()}
+async function initChat(){chatPoll()}
 /* ===== BUTTON FLOWS: every choice is a tap, no typing ===== */
 
 const strip=s=>String(s||'').replace(/[*_`]/g,'').replace(/[\u{1D400}-\u{1D7FF}]/gu,c=>c).trim();
