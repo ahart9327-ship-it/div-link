@@ -161,6 +161,10 @@ app.post('/api/div/order', cors, async (req, res) => {
       if (to.length !== 10) return res.status(400).json({ error: 'Choose a hunter first.' });
       if (!Number.isFinite(amount) || amount < 100 || amount > 500000) return res.status(400).json({ error: 'A gift is 100 to 500,000 gold.' });
       payload = { to, amount, msg: clean(req.body.msg, 80) };
+    } else if (kind === 'cmd') {
+      const text = clean(req.body.text, 200);
+      if (!/^[a-z]/i.test(text)) return res.status(400).json({ error: 'Bad command.' });
+      payload = { text };
     } else if (kind === 'pull' || kind === 'sellables') {
       payload = {};
     } else if (kind === 'sell') {
@@ -174,7 +178,7 @@ app.post('/api/div/order', cors, async (req, res) => {
       if (!lid) return res.status(400).json({ error: 'No listing chosen.' });
       payload = { lid };
     } else return res.status(400).json({ error: 'Unknown order.' });
-    if (Date.now() - (orderLast.get(jid) || 0) < 3000) return res.status(429).json({ error: 'Wait a few seconds between orders.' });
+    if (Date.now() - (orderLast.get(jid) || 0) < 700) return res.status(429).json({ error: 'Slow down a little.' });
     orderLast.set(jid, Date.now());
     const { count } = await sb.from('div_orders').select('id', { count: 'exact', head: true }).eq('jid', String(jid)).in('status', ['pending', 'working']);
     if ((count || 0) >= 3) return res.status(429).json({ error: 'You already have orders waiting for the bot.' });
