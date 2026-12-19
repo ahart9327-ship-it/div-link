@@ -14,7 +14,7 @@ const sb = createClient(url || 'http://missing', key || 'missing', { auth: { per
 const sha = (x) => crypto.createHash('sha256').update(String(x)).digest('hex');
 const app = express();
 app.set('trust proxy', 1);
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '4mb' }));
 
 const cors = (req, res, next) => {
   res.set({ 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' });
@@ -161,6 +161,18 @@ app.post('/api/div/order', cors, async (req, res) => {
       if (to.length !== 10) return res.status(400).json({ error: 'Choose a hunter first.' });
       if (!Number.isFinite(amount) || amount < 100 || amount > 500000) return res.status(400).json({ error: 'A gift is 100 to 500,000 gold.' });
       payload = { to, amount, msg: clean(req.body.msg, 80) };
+    } else if (kind === 'pull' || kind === 'sellables') {
+      payload = {};
+    } else if (kind === 'sell') {
+      const k = String(req.body.k || ''), ref = clean(req.body.ref, 60), qty = Math.floor(Number(req.body.qty)) || 1, price = Math.floor(Number(req.body.price));
+      if (!['gear', 'mat', 'potion'].includes(k) || !ref) return res.status(400).json({ error: 'Choose an item first.' });
+      if (qty < 1 || qty > 99999) return res.status(400).json({ error: 'Bad quantity.' });
+      if (!Number.isFinite(price) || price < 10 || price > 1000000000) return res.status(400).json({ error: 'Price must be 10 to 1,000,000,000 gold.' });
+      payload = { k, ref, qty, price };
+    } else if (kind === 'cancel') {
+      const lid = String(req.body.lid || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+      if (!lid) return res.status(400).json({ error: 'No listing chosen.' });
+      payload = { lid };
     } else return res.status(400).json({ error: 'Unknown order.' });
     if (Date.now() - (orderLast.get(jid) || 0) < 3000) return res.status(429).json({ error: 'Wait a few seconds between orders.' });
     orderLast.set(jid, Date.now());
@@ -181,6 +193,47 @@ app.post('/api/div/order/status', cors, async (req, res) => {
     res.set('Cache-Control', 'no-store');
     res.json({ ok: true, status: data.status, result: data.status === 'done' ? data.result : null });
   } catch (e) { console.error('order status', e); res.status(500).json({ error: 'Server error.' }); }
+});
+
+// ---- Cloud backup of the app hero (owner = the linked WhatsApp hero) ----
+const bkLast = new Map();
+app.options('/api/div/backup/save', cors);
+app.post('/api/div/backup/save', cors, async (req, res) => {
+  try {
+    const { jid, token, hero } = req.body || {};
+    if (limited(req.ip, false)) return res.status(429).json({ error: 'Too many tries. Wait a few minutes.' });
+    if (!(await authed(jid, token))) { limited(req.ip, true); return res.status(403).json({ error: 'Link your WhatsApp hero first.' }); }
+    if (!hero || typeof hero !== 'object' || !hero.data || typeof hero.data !== 'object') return res.status(400).json({ error: 'Nothing to back up.' });
+    if (JSON.stringify(hero).length > 3500000) return res.status(413).json({ error: 'Hero is too big to back up.' });
+    if (Date.now() - (bkLast.get(jid) || 0) < 20000) return res.status(429).json({ error: 'Wait a few seconds between backups.' });
+    bkLast.set(jid, Date.now());
+    const row = { jid: String(jid), name: clean(hero.name, 24, true) || 'Hunter', level: Math.floor(Number(hero.level)) || 1, floor: Math.floor(Number(hero.floor)) || 1, gold: Math.max(0, Math.floor(Number(hero.gold)) || 0), hero, saved_at: new Date().toISOString() };
+    const { error } = await sb.from('div_backup').upsert(row);
+    if (error) { console.error('backup save', error); return res.status(500).json({ error: 'Server error: ' + error.message }); }
+    res.json({ ok: true, saved_at: row.saved_at });
+  } catch (e) { console.error('backup save', e); res.status(500).json({ error: 'Server error.' }); }
+});
+app.options('/api/div/backup/info', cors);
+app.post('/api/div/backup/info', cors, async (req, res) => {
+  try {
+    const { jid, token } = req.body || {};
+    if (!(await authed(jid, token))) return res.status(403).json({ error: 'Link your WhatsApp hero first.' });
+    const { data, error } = await sb.from('div_backup').select('name,level,floor,gold,saved_at').eq('jid', String(jid)).maybeSingle();
+    if (error) return res.status(500).json({ error: 'Server error: ' + error.message });
+    res.json({ ok: true, backup: data || null });
+  } catch (e) { console.error('backup info', e); res.status(500).json({ error: 'Server error.' }); }
+});
+app.options('/api/div/backup/load', cors);
+app.post('/api/div/backup/load', cors, async (req, res) => {
+  try {
+    const { jid, token } = req.body || {};
+    if (!(await authed(jid, token))) return res.status(403).json({ error: 'Link your WhatsApp hero first.' });
+    const { data, error } = await sb.from('div_backup').select('hero').eq('jid', String(jid)).maybeSingle();
+    if (error) return res.status(500).json({ error: 'Server error: ' + error.message });
+    if (!data) return res.status(404).json({ error: 'No cloud backup yet.' });
+    res.set('Cache-Control', 'no-store');
+    res.json({ ok: true, hero: data.hero });
+  } catch (e) { console.error('backup load', e); res.status(500).json({ error: 'Server error.' }); }
 });
 
 app.get('/health', (req, res) => res.type('text').send('Divinity link server is running.'));

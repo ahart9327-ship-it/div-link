@@ -7988,7 +7988,7 @@ function hero(s){s.append(hero$());const S=p.stats||{},c=el('div','card');c.appe
 for(const[k,n]of [['str','Strength'],['agi','Agility'],['int','Intellect'],['vit','Vitality'],['per','Perception']]){const r=el('div','row');r.append(el('b','',n),el('span','v',S[k]),btn('+1',()=>run('add '+k+' 1'),'mini'),btn('+5',()=>run('add '+k+' 5'),'mini'));c.append(r)}s.append(c,head('Character'));
 const g=el('div','grid');g.append(tile('📖','Profile','Details','profile'),tile('✨','Skills','Your abilities','skills'),tile('🎒','Bag','Items & gear','inv'),tile('🎭','Classes','Browse','class'),tile('🎲','Awaken','Roll a class','awaken'),tile('🛡️','Gear','Equipment','gear'),tile('🐾','Pets','Companions','pet'),tile('👻','Army','Shadow army','army'),tile('🔨','Craft','Make gear','craft'),tile('🧿','Mastery','Class skills','mastery'),tile('🏅','Titles','Your titles','title'),tile('🏆','Achievements','Progress','ach'),tile('🧬','Races','Race perks','races'),tile('📚','Library','Books & skills','library'),tile('🔨','Reforge','Re-roll stats','reforge'),tile('🛠️','Mend','Repair gear','mend'),tile('💰','Sell gear','Sell spares','sell'),tile('💎','Gem shop','Spend gems','gems'),tile('⭐','VIP','VIP & Ultra','vipshop'),tile('🔮','Aura','VIP aura','aura'),tile('🔄','Change race','Race & hybrid','changerace'));s.append(g,head('Account'));
 const a=el('div','card'),sel=el('select');for(const[v,l]of [['none','Normal'],['vip','VIP'],['ultra','Ultra']]){const o=el('option','',l);o.value=v;sel.append(o)}sel.value=window.VIP;sel.onchange=()=>{window.VIP=sel.value;try{localStorage.divvip=sel.value}catch(e){}};
-a.append(el('small','','VIP preview'),sel,btn('🔗 Link WhatsApp hero',linkPanel,'ghost'),...(linked()?[btn('📲 Send to WhatsApp',pushHero,'go'),btn('🔄 Refresh from WhatsApp',linkPanel,'ghost'),btn('⛓️‍💥 Unlink WhatsApp',unlinkFlow,'ghost')]:[]),btn('💾 Download backup file',backupFile,'ghost'),btn('📂 Restore from backup file',restoreFile,'ghost'),btn('📋 Copy backup code',exportHero,'ghost'),btn('📲 Install app',installApp,'ghost'));
+a.append(el('small','','VIP preview'),sel,btn('🔗 Link WhatsApp hero',linkPanel,'ghost'),...(linked()?[btn('📲 Send to WhatsApp',pushHero,'go'),btn('🔄 Refresh from WhatsApp',refreshFlow,'go'),btn('⛓️‍💥 Unlink WhatsApp',unlinkFlow,'ghost')]:[]),btn('☁️ Save cloud backup',()=>cloudSave(),'ghost'),btn('☁️ Restore cloud backup',cloudRestore,'ghost'),btn('💾 Download backup file',backupFile,'ghost'),btn('📂 Restore from backup file',restoreFile,'ghost'),btn('📋 Copy backup code',exportHero,'ghost'),btn('📲 Install app',installApp,'ghost'));
 const rs=btn(armed?'⚠️ Tap again to erase hero':'🗑️ New hero',function(){if(armed){try{localStorage.removeItem('divfs')}catch(e){}location.reload()}armed=1;this.textContent='⚠️ Tap again to erase hero'},'ghost danger');a.append(rs);s.append(a)}
 function world(s){const G=(t,a)=>{s.append(head(t));const g=el('div','grid');for(const[i,l,sub,c]of a)g.append(tile(i,l,sub,c));s.append(g)};
 G('Travel',[['🗺️','Map','All places','map'],['📍','Here','Where you are','here'],['🧭','Travel','Move on','travel'],['🌦️','Weather','Day & night','weather']]);
@@ -8000,7 +8000,7 @@ const PL='/data/rpg/divinity_players.json',WL='/data/rpg/rpg_wallet.json',wait=m
 const getFS=()=>{try{return JSON.parse(localStorage.getItem('divfs')||'{}')}catch(e){return{}}},rd=(f,k)=>{try{return JSON.parse(f[k]||'[]')}catch(e){return[]}};
 const LINK_API=/^https?:/.test(location.protocol)?'/api/div/redeem':'https://div-link-1.onrender.com/api/div/redeem';
 function linkPanelText(){const t=el('input');t.id='lk';t.type='text';t.inputMode='numeric';t.autocomplete='one-time-code';t.placeholder='6-digit code';t.style.cssText='width:100%;font-size:26px;letter-spacing:.3em;text-align:center;box-sizing:border-box';openCustom('Link WhatsApp hero',el('p','','In your private chat with the bot send .div link, then type the 6-digit code it gives you.'),t,btn('⬇️ Import hero',importCode,'go'))}
-function saveHero(o,wa){try{if(wa&&wa.token)localStorage.setItem('divlink',JSON.stringify({jid:wa.jid,token:wa.token}));else localStorage.removeItem('divlink')}catch(e){}const f=getFS(),d=o.data;d.jid=J;d.companion=null;d.name=d.name||o.name;const put=(k,key,row)=>{const a=rd(f,k).filter(r=>r[key]!==J);a.push(row);f[k]=JSON.stringify(a)};
+function saveHero(o,wa,keepBase){try{if(wa&&wa.token){localStorage.setItem('divlink',JSON.stringify({jid:wa.jid,token:wa.token}));if(keepBase)localStorage.removeItem('divbase');else localStorage.setItem('divbase',JSON.stringify({level:o.level,floor:o.floor,gold:Math.floor(o.gold||0)}))}else localStorage.removeItem('divlink')}catch(e){}const f=getFS(),d=o.data;d.jid=J;d.companion=null;d.name=d.name||o.name;const put=(k,key,row)=>{const a=rd(f,k).filter(r=>r[key]!==J);a.push(row);f[k]=JSON.stringify(a)};
 put(PL,'jid',{jid:J,name:o.name,level:o.level,floor:o.floor,data:d,_id:'wa'+Date.now().toString(36)});put(WL,'waId',{waId:J,gold:Math.max(0,Math.floor(o.gold||0)),seeded:true,_id:'wg'+Date.now().toString(36)});
 try{localStorage.setItem('divfs',JSON.stringify(f))}catch(e){return alert0('Could not save the hero in this browser.')}location.reload()}
 async function importCode(pre){const raw=String(pre||($('lk')&&$('lk').value)||'').trim(),dig=raw.replace(/\D/g,'');
@@ -8017,7 +8017,7 @@ const f=getFS(),r=rd(f,PL).find(x=>x.jid===J),g=rd(f,WL).find(x=>x.waId===J);if(
 openCustom('Send to WhatsApp',el('p','','Sending your hero to the bot…'),out);let x,j;
 try{x=await fetch(LINK_API.replace('redeem','push'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jid:L.jid,token:L.token,hero:{name:r.name,level:r.level,floor:r.floor,gold:g?g.gold:0,data:r.data}})});j=await x.json()}catch(e){out.textContent='Could not reach the server. Try again in a minute.';return}
 if(!x.ok||!j.ok){out.textContent=(j&&j.error)||'Could not send ('+x.status+').';return}
-$('sbody').textContent='';$('sbody').append(el('p','','✅ Sent! Your WhatsApp hero updates by itself within about 20 seconds and the bot will message you when it is done.'),el('p','','This replaces your WhatsApp hero with the app version, so play in one place at a time.'))}
+try{setBase(appFp())}catch(e){}$('sbody').textContent='';$('sbody').append(el('p','','✅ Sent! Your WhatsApp hero updates by itself within about 20 seconds and the bot will message you when it is done.'),el('p','','This replaces your WhatsApp hero with the app version, so play in one place at a time.'))}
 async function exportHero(){await wait(450);const f=getFS(),r=rd(f,PL).find(x=>x.jid===J),g=rd(f,WL).find(x=>x.waId===J);if(!r)return;
 const code='DIV1.'+btoa(Array.from(new TextEncoder().encode(JSON.stringify({v:1,name:r.name,level:r.level,floor:r.floor,gold:g?g.gold:0,data:r.data})),c=>String.fromCharCode(c)).join(''));
 const t=el('textarea');t.rows=5;t.readOnly=true;t.value=code;t.onfocus=()=>t.select();openCustom('Hero backup code',el('p','','Copy this to move your hero to another device (Link WhatsApp, then paste).'),t)}
@@ -8243,13 +8243,14 @@ const box=el('div','mn'),q=el('input'),list=el('div'),foot=el('p','mnote','Loadi
 q.placeholder='Search (name, rarity, slot)';q.style.cssText='width:100%;box-sizing:border-box;margin-bottom:8px';
 const detail=r=>{const info=[(r.kind==='gear'?'Gear'+(r.slot?' · '+r.slot:'')+(r.rarity?' · '+r.rarity:''):r.kind==='potion'?'Potion / item':'Material')+(r.qty>1?' · ×'+r.qty:''),statTxt(r.stats),'Seller: '+disp(r.seller),'Price: 🪙 '+r.price.toLocaleString()].filter(Boolean).join('\n');
 const t=el('p','',info);t.style.whiteSpace='pre-wrap';
+const cancel=async()=>{openCustom('Cancelling…',el('p','','Asking the bot…'));try{showResult(await placeOrder('cancel',{lid:r.lid}))}catch(e){openCustom('Could not cancel',el('p','err',e.message),btn('◀ Back',liveMarketFlow,'ghost'))}};
 const buy=async()=>{openCustom('Buying…',el('p','','Asking the bot…'));try{showResult(await placeOrder('buy',{lid:r.lid}))}catch(e){openCustom('Could not buy',el('p','err',e.message),btn('◀ Back',liveMarketFlow,'ghost'))}};
-openCustom(r.name,t,...(r.mine?[el('p','mnote','This is your listing. Cancel it on WhatsApp: .div market cancel '+r.lid)]:[btn('🛒 Buy for 🪙 '+r.price.toLocaleString(),()=>sure('Buy '+r.name+' for 🪙 '+r.price.toLocaleString()+' with your WhatsApp hero’s gold? Progress made only in this app is replaced when you update the app hero afterwards, so send it to WhatsApp first if unsure.',buy,()=>detail(r)),'go')]),btn('◀ Back',liveMarketFlow,'ghost'))};
+openCustom(r.name,t,...(r.mine?[btn('↩️ Cancel this listing',()=>sure('Cancel this listing? The item goes back into your WhatsApp bag.',cancel,()=>detail(r)),'go')]:[btn('🛒 Buy for 🪙 '+r.price.toLocaleString(),()=>sure('Buy '+r.name+' for 🪙 '+r.price.toLocaleString()+' with your WhatsApp hero’s gold? Progress made only in this app is replaced when you update the app hero afterwards, so send it to WhatsApp first if unsure.',buy,()=>detail(r)),'go')]),btn('◀ Back',liveMarketFlow,'ghost'))};
 const draw=()=>{list.textContent='';const t=q.value.trim().toLowerCase(),f=rows.filter(r=>!t||(r.name+' '+(r.rarity||'')+' '+(r.slot||'')+' '+r.kind).toLowerCase().includes(t));
-if(!f.length)list.append(el('p','mnote',rows.length?'No match.':'Nothing for sale yet. List items on WhatsApp: .div market sell'));
+if(!f.length)list.append(el('p','mnote',rows.length?'No match.':'Nothing for sale yet. Tap 🏷️ Sell an item to be the first.'));
 for(const r of f.slice(0,60))list.append(btn((r.mine?'🏷️ ':r.kind==='gear'?'🛡️ ':r.kind==='potion'?'🧪 ':'📦 ')+r.name+(r.qty>1?' ×'+r.qty:'')+' · 🪙 '+short(r.price),()=>detail(r),'mb'))};
-q.oninput=draw;box.append(q,list,foot,btn('🔄 Refresh',liveMarketFlow,'mb ghost'),btn('🏠 App-only market (offline)',marketFlow,'mb ghost'));openCustom('🛒 Live market',box);
-post(MARKET_API,{jid:L.jid}).then(j=>{rows=j.rows;const m=j.updated?Math.max(0,Math.round((Date.now()-new Date(j.updated).getTime())/6e4)):null;foot.textContent='Real listings from the bot'+(m==null?'':' · updated '+(m<1?'just now':m+' min ago'))+'. To sell, use .div market sell on WhatsApp.';draw()}).catch(e=>{foot.textContent='';foot.className='err';foot.textContent='Could not load the market: '+e.message})}
+q.oninput=draw;box.append(btn('🏷️ Sell an item',sellFlow,'mb go'),q,list,foot,btn('🔄 Refresh',liveMarketFlow,'mb ghost'),btn('🏠 App-only market (offline)',marketFlow,'mb ghost'));openCustom('🛒 Live market',box);
+post(MARKET_API,{jid:L.jid}).then(j=>{rows=j.rows;const m=j.updated?Math.max(0,Math.round((Date.now()-new Date(j.updated).getTime())/6e4)):null;foot.textContent='Real listings from the bot'+(m==null?'':' · updated '+(m<1?'just now':m+' min ago'))+'. Tap 🏷️ Sell an item to list from your WhatsApp bag.';draw()}).catch(e=>{foot.textContent='';foot.className='err';foot.textContent='Could not load the market: '+e.message})}
 function liveGiftFlow(){const L=chatLink();if(!L)return giftFlow();
 const inp=el('input'),list=el('div');inp.placeholder='Type part of a hunter’s name';inp.style.cssText='width:100%;box-sizing:border-box;margin-bottom:8px';let tm=0;
 const search=async()=>{list.textContent='';list.append(el('p','mnote','Searching…'));let j;try{j=await post(HUNT_API,{jid:L.jid,token:L.token,q:inp.value})}catch(e){list.textContent='';list.append(el('p','err','Could not load hunters: '+e.message));return}
@@ -8280,6 +8281,50 @@ if(s.locked)n.push(el('p','mnote','🔒 Not unlocked yet. Level up to use it.'))
 else if(p&&p.enemy&&use)n.push(btn('⚔️ Use now',()=>run('skill '+use),'go'));
 else n.push(el('p','mnote','Skills are used during a fight. Enter the tower or a gate, then tap ✨ Skills.'));
 n.push(btn('◀ Back to skills',()=>skillsFlow(page),'ghost'));openCustom('✨ '+(s.name||'Skill'),...n)}
+/* ===== one-tap refresh from WhatsApp, with a conflict check ===== */
+const getBase=()=>{try{return JSON.parse(localStorage.getItem('divbase')||'null')}catch(e){return null}},setBase=f=>{try{if(f)localStorage.setItem('divbase',JSON.stringify(f))}catch(e){}};
+const fpOf=(l,f,g)=>({level:+l||1,floor:+f||1,gold:Math.floor(+g||0)}),sameFp=(a,b)=>!!a&&!!b&&a.level==b.level&&a.floor==b.floor&&a.gold==b.gold;
+const appFp=()=>{const f=getFS(),r=rd(f,PL).find(x=>x.jid===J),g=rd(f,WL).find(x=>x.waId===J);return r?fpOf(r.level,r.floor,g?g.gold:0):null};
+const fpTxt=f=>f?'Lv '+f.level+' · Floor '+f.floor+' · 🪙 '+f.gold.toLocaleString():'(no hero yet)';
+async function refreshFlow(){const L=chatLink();if(!L)return linkPanel();
+openCustom('🔄 Refresh from WhatsApp',el('p','','Asking the bot for your latest hero…'));let r;
+try{r=await placeOrder('pull',{})}catch(e){return openCustom('Could not refresh',el('p','err',e.message),btn('Close',closeSheet,'ghost'))}
+if(!r.ok||!r.hero)return openCustom('Could not refresh',el('p','err',strip(r.msg||'No hero found on WhatsApp.')),btn('Close',closeSheet,'ghost'));
+const wa=fpOf(r.hero.level,r.hero.floor,r.hero.gold),app=appFp(),base=getBase(),apply=()=>saveHero(r.hero,{jid:L.jid,token:L.token});
+const cmp=el('p','','📱 WhatsApp: '+fpTxt(wa)+'\n📲 This app: '+fpTxt(app));cmp.style.whiteSpace='pre-wrap';
+if(sameFp(wa,app)){setBase(wa);return openCustom('✅ Already in sync',cmp,btn('Close',closeSheet,'ghost'))}
+const appChanged=!base||!sameFp(app,base),waChanged=!base||!sameFp(wa,base);
+if(!appChanged){openCustom('⬇️ Updating from WhatsApp',el('p','','WhatsApp has newer progress and this app has no changes of its own, so the app is being updated…'),cmp);return setTimeout(apply,1000)}
+if(!waChanged)return openCustom('📲 The app is newer',cmp,el('p','mnote','WhatsApp has not changed since the last sync, but this app has. Send the app hero to WhatsApp to keep your progress.'),btn('📲 Send app hero to WhatsApp',pushHero,'go'),btn('⬇️ Use WhatsApp instead (app progress is lost)',()=>sure('Replace the app hero with the WhatsApp hero? App-only progress is lost.',apply,refreshFlow),'ghost'),btn('Close',closeSheet,'ghost'));
+openCustom('⚠️ Both changed',cmp,el('p','mnote','Both WhatsApp and this app changed since the last sync. Pick the one to keep. The other one is overwritten.'),btn('⬇️ Keep WhatsApp (replace the app hero)',()=>sure('Keep the WhatsApp hero and replace the app hero?',apply,refreshFlow),'go'),btn('📲 Keep the app (replace WhatsApp)',()=>sure('Keep the app hero and replace your WhatsApp hero?',pushHero,refreshFlow),'ghost'),btn('Close',closeSheet,'ghost'))}
+/* ===== sell from the app (the bot lists the item from your real WhatsApp bag) ===== */
+async function sellFlow(){openCustom('🏷️ Sell an item',el('p','','Loading your WhatsApp bag…'));let r;
+try{r=await placeOrder('sellables',{})}catch(e){return openCustom('Could not load',el('p','err',e.message),btn('◀ Back',liveMarketFlow,'ghost'))}
+if(!r.ok)return openCustom('Could not load',el('p','err',strip(r.msg||'')),btn('◀ Back',liveMarketFlow,'ghost'));
+const items=r.items||[],box=el('div','mn'),q=el('input'),list=el('div');q.placeholder='Search your bag';q.style.cssText='width:100%;box-sizing:border-box;margin-bottom:8px';
+const draw=()=>{list.textContent='';const t=q.value.trim().toLowerCase(),f=items.filter(i=>!t||(i.name+' '+(i.rarity||'')+' '+(i.slot||'')).toLowerCase().includes(t));
+if(!f.length)list.append(el('p','mnote',items.length?'No match.':'Nothing sellable in your WhatsApp bag. Equipped gear cannot be sold.'));
+for(const i of f.slice(0,60))list.append(btn((i.t=='gear'?'🛡️ ':i.t=='potion'?'🧪 ':'📦 ')+i.name+(i.qty>1?' ×'+i.qty:'')+(i.slot?' · '+i.slot:''),()=>sellPick(i),'mb'))};
+q.oninput=draw;box.append(q,list,el('p','mnote','Equipped gear is not listed. A 5% fee is taken when it sells. Listings last 7 days.'),btn('◀ Back',liveMarketFlow,'ghost'));openCustom('🏷️ Sell an item',box);draw()}
+function sellPick(it){const askPrice=qty=>amounts('Price'+(qty>1?' for all '+qty:'')+': '+it.name,[100,1000,10000,100000,1000000,10000000,100000000],n=>sure('List '+(qty>1?qty+' × ':'')+it.name+' for 🪙 '+n.toLocaleString()+'?',()=>doSell(it,qty,n),()=>sellPick(it)),()=>sellPick(it),it.stats?statTxt(it.stats):'');
+if(it.qty>1){const o=[...new Set([1,Math.min(5,it.qty),Math.min(10,it.qty),it.qty])];return picker('How many ×'+it.qty+'?',o.map(n=>['📦 '+n,()=>askPrice(n)]),sellFlow)}askPrice(1)}
+async function doSell(it,qty,price){openCustom('Listing…',el('p','','Asking the bot…'));try{showResult(await placeOrder('sell',{k:it.t,ref:it.ref,qty,price}))}catch(e){openCustom('Could not list',el('p','err',e.message),btn('◀ Back',sellFlow,'ghost'))}}
+/* ===== cloud backup of the app hero ===== */
+const BK_API=LINK_API.replace('/redeem','/backup');
+function appHeroObj(){const f=getFS(),r=rd(f,PL).find(x=>x.jid===J),g=rd(f,WL).find(x=>x.waId===J);return r?{name:r.name,level:r.level,floor:r.floor,gold:g?g.gold:0,data:r.data}:null}
+async function cloudSave(silent){const L=chatLink(),h=appHeroObj();
+if(!L||!h){if(!silent)openCustom('☁️ Cloud backup',el('p','','Link your WhatsApp hero first, so the backup has an owner.'),btn('Close',closeSheet,'ghost'));return}
+if(!silent)openCustom('☁️ Cloud backup',el('p','','Saving…'));
+try{await post(BK_API+'/save',{jid:L.jid,token:L.token,hero:h});try{localStorage.setItem('divbk',String(Date.now()))}catch(e){}
+if(!silent)openCustom('☁️ Backup saved',el('p','','✅ Saved: '+disp(h.name)+' · Lv '+h.level+'. After linking on a new phone, tap Restore cloud backup.'),btn('Close',closeSheet,'ghost'))}
+catch(e){if(!silent)openCustom('Could not back up',el('p','err',e.message),btn('Close',closeSheet,'ghost'))}}
+async function cloudRestore(){const L=chatLink();if(!L)return openCustom('☁️ Restore',el('p','','Link your WhatsApp hero first, then restore.'),btn('Close',closeSheet,'ghost'));
+openCustom('☁️ Restore',el('p','','Looking for your backup…'));let j;
+try{j=await post(BK_API+'/info',{jid:L.jid,token:L.token})}catch(e){return openCustom('Could not check',el('p','err',e.message),btn('Close',closeSheet,'ghost'))}
+if(!j.backup)return openCustom('☁️ No backup yet',el('p','','You have no cloud backup yet. Tap Save cloud backup first.'),btn('Close',closeSheet,'ghost'));
+const b=j.backup,d=new Date(b.saved_at).toLocaleString();
+openCustom('☁️ Restore backup',el('p','',disp(b.name)+' · Lv '+b.level+' · Floor '+b.floor+' · 🪙 '+Math.floor(b.gold).toLocaleString()+'\nSaved '+d),btn('⬇️ Restore this backup',()=>sure('Replace the hero in this app with that backup?',async()=>{try{const x=await post(BK_API+'/load',{jid:L.jid,token:L.token});saveHero(x.hero,{jid:L.jid,token:L.token},true)}catch(e){openCustom('Could not restore',el('p','err',e.message))}},cloudRestore),'go'),btn('Close',closeSheet,'ghost'))}
+setTimeout(()=>{try{const L=chatLink();if(L&&Date.now()-(+localStorage.getItem('divbk')||0)>864e5)cloudSave(true)}catch(e){}},8000);
 const FLOW={pet:petsFlow,army:armyFlow,guild:guildFlow,market:liveMarketFlow,party:partyFlow,duel:duelFlow,pvp:duelFlow,gift:liveGiftFlow,npc:npcFlow,title:titleFlow,races:raceFlow,changerace:raceFlow,hybrid:raceFlow,aura:auraFlow,reforge:reforgeFlow,mend:mendFlow,sell:sellFlow,gems:gemFlow,vipshop:vipFlow,top:boardFlow,skills:skillsFlow};
 /* ================= ACCOUNT: keypad link, refresh, unlink, backup, install ================= */
 const linked=()=>{try{return !!JSON.parse(localStorage.getItem('divlink')||'null')}catch(e){return false}};
