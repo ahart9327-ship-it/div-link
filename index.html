@@ -1,4 +1,7 @@
-<!doctype html><html><head><meta charset="utf-8"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#100c1f"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Divinity</title>
+<!doctype html><html><head><meta charset="utf-8"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Divinity">
+<meta name="application-name" content="Divinity"><meta name="theme-color" content="#100c1f"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Divinity</title>
 <meta name="claude:search" content="Divinity is a fantasy RPG with a tap-only game interface: pick a race and class, fight in the tower, gates and dungeons, level up, shop and use a WhatsApp-style chat. Dark violet mobile layout with a bottom menu. A hero can be imported from a WhatsApp bot.">
 <style>:root{box-sizing:border-box;color-scheme:dark;--bg:#100c1f;--card:#1c1636;--line:#2e2559;--tx:#eee9ff;--mut:#a79ecb;--ac:#8f6bff;--go:#ffc857;--ok:#25d366;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}*{box-sizing:inherit}
 html,body{height:100%;margin:0}body{background:radial-gradient(circle at 50% 0,#2b1d5c,#100c1f 60%) fixed;color:var(--tx);font:15px/1.4 system-ui,sans-serif}
@@ -7980,7 +7983,7 @@ function home(s){s.append(hero$(),head('Quick actions'));const g=el('div','grid'
 function battleMenu(s){s.append(head('Battle','Choose where to fight'));const g=el('div','grid');g.append(tile('🏰','Tower','Climb floor '+p.floor,'tower'),tile('🚪','Gate','Enter a gate','gate'),tile('🗝️','Dungeon','Clear a dungeon','dungeon'),tile('💎','VIP Dungeon','3 runs a day','vd'),tile('🌀','Labyrinth','20 floors','labyrinth'),tile('⚡','Instant','Portal dungeon','instant'));s.append(g)}
 function fightScr(s){const e=p.enemy,S=DIV.effStats(p),boss=/boss/i.test(e.name)||e.boss;const c=el('div','card foe');c.append(el('div','fe'+(log?' hit':''),boss?'🐲':'👹'),el('b','',e.name),bar('HP',e.hp,e.maxHp||e.hp,'#ff5470'));s.append(c,card(bar('You',p.hp,S.maxHp,'#34d399'),bar('MP',p.mp,S.maxMp,'#3fc7ff')));
 if(log){const l=el('div','card log');chips(l,log.replace(/^.*\n/,'').slice(0,700));s.append(l)}
-const g=el('div','grid');for(const[t,c2,k]of [['⚔️ Attack','attack','go'],['✨ Skills','skills',''],['🧪 Items','inv',''],['🏃 Flee','flee','']]){g.append(btn(t,()=>run(c2),'act '+k))}s.append(g)}
+const g=el('div','grid');for(const[t,c2,k]of [['⚔️ Attack','attack','go'],['✨ Skills','skills',''],['🧪 Items','inv',''],['🏃 Flee','flee','']]){g.append(btn(t,()=>c2=='skills'?skillsFlow():run(c2),'act '+k))}s.append(g)}
 function hero(s){s.append(hero$());const S=p.stats||{},c=el('div','card');c.append(el('h3','','Stats · '+(p.unassigned||0)+' points'));
 for(const[k,n]of [['str','Strength'],['agi','Agility'],['int','Intellect'],['vit','Vitality'],['per','Perception']]){const r=el('div','row');r.append(el('b','',n),el('span','v',S[k]),btn('+1',()=>run('add '+k+' 1'),'mini'),btn('+5',()=>run('add '+k+' 5'),'mini'));c.append(r)}s.append(c,head('Character'));
 const g=el('div','grid');g.append(tile('📖','Profile','Details','profile'),tile('✨','Skills','Your abilities','skills'),tile('🎒','Bag','Items & gear','inv'),tile('🎭','Classes','Browse','class'),tile('🎲','Awaken','Roll a class','awaken'),tile('🛡️','Gear','Equipment','gear'),tile('🐾','Pets','Companions','pet'),tile('👻','Army','Shadow army','army'),tile('🔨','Craft','Make gear','craft'),tile('🧿','Mastery','Class skills','mastery'),tile('🏅','Titles','Your titles','title'),tile('🏆','Achievements','Progress','ach'),tile('🧬','Races','Race perks','races'),tile('📚','Library','Books & skills','library'),tile('🔨','Reforge','Re-roll stats','reforge'),tile('🛠️','Mend','Repair gear','mend'),tile('💰','Sell gear','Sell spares','sell'),tile('💎','Gem shop','Spend gems','gems'),tile('⭐','VIP','VIP & Ultra','vipshop'),tile('🔮','Aura','VIP aura','aura'),tile('🔄','Change race','Race & hybrid','changerace'));s.append(g,head('Account'));
@@ -8254,7 +8257,30 @@ list.textContent='';if(!j.rows.length)list.append(el('p','mnote','No hunter foun
 inp.oninput=()=>{clearTimeout(tm);tm=setTimeout(search,350)};openCustom('🎁 Send gold to…',inp,list);search()}
 function giftTo(u){const B=liveGiftFlow;amounts('How much gold?',[100,1000,5000,10000,50000,100000,500000],n=>picker('Add a message',MSGS.map(m=>['💬 '+m,()=>sendGift(u,n,m)]),()=>giftTo(u),'To '+disp(u.name)+' · 🪙 '+n.toLocaleString()),B,'100 to 500,000 per gift, paid from your WhatsApp hero’s gold.')}
 async function sendGift(u,n,m){openCustom('Sending…',el('p','','Sending 🪙 '+n.toLocaleString()+' to '+disp(u.name)+'…'));try{showResult(await placeOrder('gift',{to:u.u,amount:n,msg:m}))}catch(e){openCustom('Could not send',el('p','err',e.message),btn('◀ Back',liveGiftFlow,'ghost'))}}
-const FLOW={pet:petsFlow,army:armyFlow,guild:guildFlow,market:liveMarketFlow,party:partyFlow,duel:duelFlow,pvp:duelFlow,gift:liveGiftFlow,npc:npcFlow,title:titleFlow,races:raceFlow,changerace:raceFlow,hybrid:raceFlow,aura:auraFlow,reforge:reforgeFlow,mend:mendFlow,sell:sellFlow,gems:gemFlow,vipshop:vipFlow,top:boardFlow};
+/* ===== interactive skills: tap a skill to read what it does, use it in battle, flip pages ===== */
+async function skillsFlow(page){page=page||1;let t='';try{t=String(await cmd('skills '+page)||'')}catch(e){}
+const Ls=t.split('\n'),title=strip(Ls.shift()||'Skills'),box=el('div','mn'),rest=[],add=(l,f)=>box.append(btn(l,f,'mb'));
+const pg=title.match(/(\d+)\s*\/\s*(\d+)\s*$/);
+if(!t.trim()||/Pick a class/i.test(t)){openCustom('✨ Skills',el('p','',strip(t)||'No skills yet. Pick a class first.'),btn('Close',closeSheet,'ghost'));return}
+for(let i=0;i<Ls.length;i++){const ln=Ls[i];let m=ln.match(/^(✅|🔒)\s+`([a-z0-9_]+)`\s+—\s+(.+?)\s+\(T(\d+),\s*(\d+)MP\)/);
+if(m){const s={key:m[2],name:m[3],locked:m[1]=='🔒'};add((s.locked?'🔒 ':'✨ ')+m[3]+' · T'+m[4]+' · '+m[5]+' MP',()=>skillDetail(s,page));continue}
+m=ln.match(/^(U?\d+)\.\s+\*(.+?)\*\s+\((.+?)\)/);
+if(m){const d=[];while(Ls[i+1]&&/^\s{2,}\S/.test(Ls[i+1]))d.push(Ls[++i].trim());const s={use:/^U/i.test(m[1])?m[2]:m[1],name:m[2],info:strip(m[3])+(d.length?'\n\n'+strip(d.join(' ')):'')};add('✨ '+m[2]+' · '+strip(m[3]).split(',').slice(0,2).join(','),()=>skillDetail(s,page));continue}
+m=ln.match(/^🌐 Universal:\s*(.+)$/);
+if(m){for(const k of m[1].matchAll(/`([a-z0-9_]+)`/g)){const s={key:k[1],name:k[1]};add('🌐 '+k[1],()=>skillDetail(s,page))}continue}
+const q=strip(ln);if(q&&!/^[\s─━—\-=•·.~_]{3,}$/.test(q)&&!/^(👉|\.div|\.divinity)/i.test(q)&&!/[<>]/.test(q))rest.push(q)}
+if(pg&&+pg[2]>1){const r=el('div');r.style.cssText='display:flex;gap:8px;margin-top:6px';if(+pg[1]>1)r.append(btn('◀ Prev',()=>skillsFlow(+pg[1]-1),'ghost'));if(+pg[1]<+pg[2])r.append(btn('Next ▶',()=>skillsFlow(+pg[1]+1),'ghost'));box.append(r)}
+if(rest.length){const n=el('p','mnote',rest.slice(0,14).join('\n'));n.style.whiteSpace='pre-wrap';box.append(n)}
+box.append(el('p','mnote',p&&p.enemy?'In a fight: tap a skill, then Use now.':'Tap a skill to read it. You can use skills during a fight.'));
+openCustom('✨ '+title,box)}
+async function skillDetail(s,page){let info=s.info;
+if(!info&&s.key){try{info=strip(String(await cmd('skill info '+s.key)||'')).trim()}catch(e){info='No details available.'}}
+const t=el('p','',info||'No details available.');t.style.whiteSpace='pre-wrap';const use=s.use||s.key,n=[t];
+if(s.locked)n.push(el('p','mnote','🔒 Not unlocked yet. Level up to use it.'));
+else if(p&&p.enemy&&use)n.push(btn('⚔️ Use now',()=>run('skill '+use),'go'));
+else n.push(el('p','mnote','Skills are used during a fight. Enter the tower or a gate, then tap ✨ Skills.'));
+n.push(btn('◀ Back to skills',()=>skillsFlow(page),'ghost'));openCustom('✨ '+(s.name||'Skill'),...n)}
+const FLOW={pet:petsFlow,army:armyFlow,guild:guildFlow,market:liveMarketFlow,party:partyFlow,duel:duelFlow,pvp:duelFlow,gift:liveGiftFlow,npc:npcFlow,title:titleFlow,races:raceFlow,changerace:raceFlow,hybrid:raceFlow,aura:auraFlow,reforge:reforgeFlow,mend:mendFlow,sell:sellFlow,gems:gemFlow,vipshop:vipFlow,top:boardFlow,skills:skillsFlow};
 /* ================= ACCOUNT: keypad link, refresh, unlink, backup, install ================= */
 const linked=()=>{try{return !!JSON.parse(localStorage.getItem('divlink')||'null')}catch(e){return false}};
 function digitPad(title,len,fn,info,extra){let v='';const box=el('div','mn');if(info)box.append(el('p','mnote',info));const show=el('div','codeshow','______');box.append(show);

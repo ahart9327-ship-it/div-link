@@ -185,6 +185,15 @@ app.post('/api/div/order/status', cors, async (req, res) => {
 
 app.get('/health', (req, res) => res.type('text').send('Divinity link server is running.'));
 // If index.html (the Divinity app) sits next to this file, serve it at / so the game and the link API share one address
+// app icon, manifest and service worker (this is what makes "Install app" and the Divinity icon work)
+const APP_FILES = { 'manifest.webmanifest': 'application/manifest+json', 'sw.js': 'text/javascript', 'icon-192.png': 'image/png', 'icon-512.png': 'image/png', 'icon-maskable-512.png': 'image/png', 'apple-touch-icon.png': 'image/png', 'favicon-32.png': 'image/png' };
+for (const [f, type] of Object.entries(APP_FILES)) {
+  app.get('/' + f, (req, res) => {
+    const fp = path.join(__dirname, f);
+    if (!fs.existsSync(fp)) return res.status(404).end();
+    res.type(type).set('Cache-Control', f === 'sw.js' || f.endsWith('.webmanifest') ? 'no-cache' : 'public, max-age=86400').sendFile(fp);
+  });
+}
 const INDEX = path.join(__dirname, 'index.html');
 app.get('/', (req, res) => fs.existsSync(INDEX) ? res.sendFile(INDEX) : res.type('text').send('Divinity link server is running.'));
 
