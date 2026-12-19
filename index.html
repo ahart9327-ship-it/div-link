@@ -7938,8 +7938,11 @@ const tile=(ic,l,sub,c)=>{const b=el('button','tile');b.append(el('span','ti',ic
 const bar=(l,v,m,c)=>{const d=el('div','bar');d.innerHTML='<small>'+l+'</small><div class="bt"><i style="width:'+Math.max(0,Math.min(100,v/m*100))+'%;background:'+c+'"></i></div><small>'+Math.round(v)+'/'+Math.round(m)+'</small>';return d};
 const card=(...k)=>{const d=el('div','card');d.append(...k);return d};
 const head=(t,s)=>{const d=el('div','sh');d.append(el('h2','',t));if(s)d.append(el('small','',s));return d};
+/* online game screens run on the REAL WhatsApp hero (through the bot) when the app is linked */
+const ONLINE=new Set(['guild','gshop','armory','gmission','hall','ghall','gwar','war','territory','terr','land','lands','siege','raid','coop','co','coopdungeon','tour','tournament','tourney','championship','party','bounty','ex','expo','expedition']);
+const onlineCmd=c=>{try{return !!chatLink()&&ONLINE.has(String(c).trim().split(/\s+/)[0].toLowerCase())}catch(e){return false}};
 async function cmd(c,owner){c=c.trim().replace(/^\.(divinity|div)\s*/,'');out=[];
-try{await Promise.race([new Promise((_,r)=>setTimeout(()=>r(new Error('No reply from the System. Try another action.')),8000)),DIV.default.start(sock,{sender:J,from:'solo@g.us',chat:'solo@g.us',pushName:'Hunter',raw:{key:{},message:{extendedTextMessage:{contextInfo:{mentionedJid:MENTION}}}},mentionedJid:MENTION},{args:c.split(/\s+/),isOwner:!!owner})])}catch(e){out.push('Error: '+e.message)}
+if(onlineCmd(c)){try{const r=await placeOrder('cmd',{text:c});out.push(r.msg||'Done.');if(r.fp&&!sameFp(fpOf(r.fp.level,r.fp.floor,r.fp.gold),appFp()))out.push('ℹ️ Your WhatsApp hero changed ('+fpTxt(fpOf(r.fp.level,r.fp.floor,r.fp.gold))+'). Hero → Refresh from WhatsApp updates this app.')}catch(e){out.push('Error: '+e.message)}}else try{await Promise.race([new Promise((_,r)=>setTimeout(()=>r(new Error('No reply from the System. Try another action.')),8000)),DIV.default.start(sock,{sender:J,from:'solo@g.us',chat:'solo@g.us',pushName:'Hunter',raw:{key:{},message:{extendedTextMessage:{contextInfo:{mentionedJid:MENTION}}}},mentionedJid:MENTION},{args:c.split(/\s+/),isOwner:!!owner})])}catch(e){out.push('Error: '+e.message)}
 hints=[];return out.join('\n\n').replace(/^[ \t]*▫️\s*(.+?)\s*→\s*`([^`]+)`[ \t]*$/gm,(m,l,k)=>{hints.push([l,k.replace(/^\.(divinity|div)\s*/,'')]);return''}).trim()}
 async function run(c,owner){if(busy)return;const pb=pendingBack||sheetBack;pendingBack=null;closeSheet();busy=true;document.body.classList.add('busy');
 const t=await cmd(c,owner)||'(done)';try{p=await DIV.load(J)}catch(e){p=null}
@@ -8026,8 +8029,9 @@ const col=n=>{let h=0;for(const c of String(n))h=(h*31+c.charCodeAt(0))%360;retu
 const hm=ts=>new Date(ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 function drawChat(){const b=$('cmsgs');if(!b)return;b.textContent='';let prev=null;for(const r of msgs.slice(-60)){const me=r.u===UID,w=el('div','m '+(me?'me':'ot')+(prev===r.u?' same':''));if(!me&&prev!==r.u){const n=el('div','mn',disp(r.n));n.style.color=col(r.n);w.append(n)}w.append(el('span','',r.t),el('i','',hm(r.ts)));b.append(w);prev=r.u}b.scrollTop=b.scrollHeight}
 /* names: show plain letters, and hide characters this phone's font cannot draw (display only, the save is never changed) */
-const _tofu=(()=>{try{const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d',{willReadFrequently:true});x.font='20px '+(getComputedStyle(document.body).fontFamily||'sans-serif');x.textBaseline='top';const sig=ch=>{x.clearRect(0,0,32,32);x.fillText(ch,2,2);return x.getImageData(0,0,32,32).data.join()};const bad=new Set(['\u{10FFFF}','\uFFFF','\u{E0FFF}','\u{FFFFD}','\u0378','\u{1FFFF}','\u{2FFFD}'].map(sig)),cache={};return ch=>{if(ch in cache)return cache[ch];let r=false;try{r=bad.has(sig(ch))}catch(e){}return cache[ch]=r}}catch(e){return()=>false}})();
-function disp(n){let s=String(n==null?'':n);try{s=s.normalize('NFKC')}catch(e){}try{s=s.replace(/[\p{Co}\p{Cn}\p{Cs}]/gu,'')}catch(e){}return Array.from(s).filter(ch=>ch.codePointAt(0)<128||!_tofu(ch)).join('').replace(/\s+/g,' ').trim()||'Hunter'}
+function disp(n){let s=String(n==null?'':n);try{s=s.normalize('NFKC')}catch(e){}
+const ok=cp=>cp<128||(cp>=0xA0&&cp<=0x24F)||(cp>=0x370&&cp<=0x52F)||(cp>=0x1E00&&cp<=0x1EFF)||(cp>=0x2000&&cp<=0x206F&&cp!==0x200D)||(cp>=0x20A0&&cp<=0x20CF)||(cp>=0x2100&&cp<=0x214F)||(cp>=0x2190&&cp<=0x22FF)||(cp>=0x2500&&cp<=0x25FF)||(cp>=0x2600&&cp<=0x27BF)||cp===0xFE0F||(cp>=0x1F300&&cp<=0x1F64F)||(cp>=0x1F680&&cp<=0x1F6FF)||(cp>=0x1F900&&cp<=0x1F9FF)||(cp>=0x1FA70&&cp<=0x1FAFF)||(cp>=0x1F1E6&&cp<=0x1F1FF);
+return Array.from(s).filter(ch=>ok(ch.codePointAt(0))).join('').replace(/\s+/g,' ').trim()||'Hunter'}
 const CHAT_API=LINK_API.replace('/redeem','/chat');let chatLast=0,chatTimer=0,chatOnline=false,chatFirst=true;
 const chatLink=()=>{try{return JSON.parse(localStorage.getItem('divlink')||'null')}catch(e){return null}};
 const chatSub=()=>{const s=$('chsub');if(s)s.textContent=chatOnline?'online · all hunters':'connecting…'};
@@ -8230,7 +8234,7 @@ const MARKET_API=LINK_API.replace('/redeem','/market'),ORDER_API=LINK_API.replac
 const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(async r=>{const j=await r.json().catch(()=>null);if(!r.ok||!j||!j.ok)throw new Error((j&&j.error)||'Server error ('+r.status+')');return j});
 async function placeOrder(kind,body){const L=chatLink();if(!L)throw new Error('Link your WhatsApp hero first.');
 const j=await post(ORDER_API,Object.assign({jid:L.jid,token:L.token,kind},body));
-for(let i=0;i<40;i++){await wait(1500);let s;try{s=await post(ORDER_API+'/status',{jid:L.jid,token:L.token,id:j.id})}catch(e){continue}
+for(let i=0;i<60;i++){await wait(i?1000:700);let s;try{s=await post(ORDER_API+'/status',{jid:L.jid,token:L.token,id:j.id})}catch(e){continue}
 if(s.status==='done')return s.result||{ok:false,msg:'No answer from the bot.'}}
 throw new Error('The bot did not answer in time. Is it online? The order may still go through, check WhatsApp.')}
 function showResult(r){const L=chatLink(),t=el('p','',strip(r.msg||(r.ok?'Done.':'Not done.')));t.style.whiteSpace='pre-wrap';const n=[t];
