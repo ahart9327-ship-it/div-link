@@ -72,12 +72,17 @@ async function isMuted(jid) {
   muteCache.set(jid, { m, at: Date.now() });
   return m;
 }
+const authCache = new Map();   // remember a good login for a minute (the duel screen asks every 2 seconds)
 async function authed(jid, token) {
   if (!jid || !token) return false;
+  const key = String(jid) + ':' + sha(token), hit = authCache.get(key);
+  if (hit && Date.now() - hit < 60000) return true;
   const { data: row, error } = await sb.from('div_sync').select('token_hash').eq('jid', String(jid)).maybeSingle();
   if (error) throw error;
   const a = Buffer.from(row?.token_hash || ''), b = Buffer.from(sha(token));
-  return !!row && a.length === b.length && crypto.timingSafeEqual(a, b);
+  const ok = !!row && a.length === b.length && crypto.timingSafeEqual(a, b);
+  if (ok) authCache.set(key, Date.now());
+  return ok;
 }
 
 app.options('/api/div/chat/send', cors);
@@ -190,6 +195,17 @@ app.post('/api/div/order', cors, async (req, res) => {
       const text = clean(req.body.text, 200);
       if (!/^[a-z]/i.test(text)) return res.status(400).json({ error: 'Bad command.' });
       payload = { text };
+    } else if (kind === 'duel') {
+      const to = String(req.body.to || '').replace(/[^a-f0-9]/g, '').slice(0, 10), bet = Math.floor(Number(req.body.bet)) || 0;
+      if (to.length !== 10) return res.status(400).json({ error: 'Choose a hunter first.' });
+      if (bet < 0 || bet > 1000000000) return res.status(400).json({ error: 'Bad bet.' });
+      payload = { to, bet };
+    } else if (kind === 'duelaccept' || kind === 'dueldecline') {
+      payload = {};
+    } else if (kind === 'duelact') {
+      const act = String(req.body.act || '');
+      if (!['attack', 'skill', 'guard', 'forfeit'].includes(act)) return res.status(400).json({ error: 'Unknown move.' });
+      payload = { act, arg: clean(req.body.arg, 30) };
     } else if (kind === 'pull' || kind === 'sellables') {
       payload = {};
     } else if (kind === 'sell') {
@@ -263,6 +279,20 @@ app.post('/api/div/backup/load', cors, async (req, res) => {
     res.set('Cache-Control', 'no-store');
     res.json({ ok: true, hero: data.hero });
   } catch (e) { console.error('backup load', e); res.status(500).json({ error: 'Server error.' }); }
+});
+
+// ---- Live duel snapshot (the bot writes it after every move) ----
+app.options('/api/div/duel/state', cors);
+app.post('/api/div/duel/state', cors, async (req, res) => {
+  try {
+    const { jid, token } = req.body || {};
+    if (limited(req.ip, false)) return res.status(429).json({ error: 'Too many tries. Wait a few minutes.' });
+    if (!(await authed(jid, token))) { limited(req.ip, true); return res.status(403).json({ error: 'Link your WhatsApp hero first.' }); }
+    const { data, error } = await sb.from('div_duel').select('data').eq('jid', String(jid)).maybeSingle();
+    if (error) return res.status(500).json({ error: 'Server error: ' + error.message });
+    res.set('Cache-Control', 'no-store');
+    res.json({ ok: true, data: data?.data || {} });
+  } catch (e) { console.error('duel state', e); res.status(500).json({ error: 'Server error.' }); }
 });
 
 app.get('/health', (req, res) => res.type('text').send('Divinity link server is running.'));

@@ -8331,7 +8331,44 @@ if(!j.backup)return openCustom('☁️ No backup yet',el('p','','You have no clo
 const b=j.backup,d=new Date(b.saved_at).toLocaleString();
 openCustom('☁️ Restore backup',el('p','',disp(b.name)+' · Lv '+b.level+' · Floor '+b.floor+' · 🪙 '+Math.floor(b.gold).toLocaleString()+'\nSaved '+d),btn('⬇️ Restore this backup',()=>sure('Replace the hero in this app with that backup?',async()=>{try{const x=await post(BK_API+'/load',{jid:L.jid,token:L.token});saveHero(x.hero,{jid:L.jid,token:L.token},true)}catch(e){openCustom('Could not restore',el('p','err',e.message))}},cloudRestore),'go'),btn('Close',closeSheet,'ghost'))}
 setTimeout(()=>{try{const L=chatLink();if(L&&Date.now()-(+localStorage.getItem('divbk')||0)>864e5)cloudSave(true)}catch(e){}},8000);
-const FLOW={pet:petsFlow,army:armyFlow,guild:guildFlow,market:liveMarketFlow,party:partyFlow,duel:duelFlow,pvp:duelFlow,gift:liveGiftFlow,npc:npcFlow,title:titleFlow,races:raceFlow,changerace:raceFlow,hybrid:raceFlow,aura:auraFlow,reforge:reforgeFlow,mend:mendFlow,sell:sellFlow,gems:gemFlow,vipshop:vipFlow,top:boardFlow,skills:skillsFlow};
+/* ===== live duels with real players: the bot runs the fight, this screen shows it and sends your moves ===== */
+const DUEL_API=LINK_API.replace('/redeem','/duel');
+function liveDuelFlow(){const L=chatLink();
+if(!L)return menu('⚔️ Duels',[['🔗 Link WhatsApp hero',linkPanel,'go']],null,'Duels are fought with your WhatsApp hero. Link it first.');
+const box=el('div','mn'),opened=Date.now();let st={},note='',busy=false,ff=false,picking=null,q='',found=null,lastSig='',pollT=0,tickT=0,seen=+(localStorage.getItem('divduelseen')||0);
+const alive=()=>box.isConnected&&box.getClientRects().length>0&&Date.now()-opened<9e5;
+const stop=()=>{clearInterval(pollT);clearInterval(tickT)};
+const secs=t=>Math.max(0,Math.round((t-Date.now())/1000)),pct=(v,m)=>Math.max(0,Math.min(100,Math.round(v/Math.max(1,m)*100)));
+const fbar=(tag,f,col)=>{const w=el('div');w.style.cssText='margin:8px 0';const t=el('div','',tag+' '+disp(f.name)+' · ❤️ '+f.hp.toLocaleString()+'/'+f.maxHp.toLocaleString()+' · 🔷 '+f.mp.toLocaleString());t.style.fontSize='13px';const b=el('div');b.style.cssText='height:9px;border-radius:6px;background:#2a2347;overflow:hidden;margin-top:3px';const i=el('i');i.style.cssText='display:block;height:100%;width:'+pct(f.hp,f.maxHp)+'%;background:'+col;b.append(i);w.append(t,b);return w};
+const order=async(kind,body,after)=>{if(busy)return;busy=true;note='';draw();try{const r=await placeOrder(kind,body||{});note=strip(r.msg||'');if(after)after(r)}catch(e){note=e.message}busy=false;lastSig='';await poll()};
+const search=async()=>{try{found=(await post(HUNT_API,{jid:L.jid,token:L.token,q})).rows}catch(e){found=[];note='Could not load hunters: '+e.message}lastSig='';draw()};
+function draw(){box.textContent='';const S=st.state;
+if(note){const n=el('p','mnote',note);n.style.whiteSpace='pre-wrap';box.append(n)}
+if(busy)box.append(el('p','mnote','⏳ Waiting for the bot…'));
+if(st.active&&S){const turn=el('p','');turn.style.fontWeight='700';const sp=el('span','',secs(S.deadline)+'s');sp.id='dsec';turn.append(S.myTurn?'🎯 Your turn · ':'⏳ '+disp(S.foe.name)+' is choosing · ',sp);
+box.append(turn,fbar('🧑',S.me,'#7c5cff'),fbar('👤',S.foe,'#e5484d'));
+if(S.bet)box.append(el('p','mnote','💰 Bet: 🪙 '+S.bet.toLocaleString()+' each · Round '+S.round));
+if(S.log){const lg=el('p','mnote',strip(S.log));lg.style.whiteSpace='pre-wrap';box.append(lg)}
+if(S.myTurn&&!busy){box.append(btn('⚔️ Attack',()=>order('duelact',{act:'attack'}),'mb go'));
+for(const k of S.skills)if(!(k.cd>0)&&!k.used)box.append(btn('✨ '+k.name+' · '+k.mp+' MP',()=>order('duelact',{act:'skill',arg:String(k.i)}),'mb'));else box.append(el('p','mnote','⏳ '+k.name+(k.used?' (used)':' ready in '+k.cd+' turn(s)')));
+box.append(btn('🛡️ Guard',()=>order('duelact',{act:'guard'}),'mb'),ff?el('p','mnote','Really give up this duel?'):btn('🏳️ Forfeit',()=>{ff=true;lastSig='';draw()},'mb ghost'));if(ff)box.append(btn('🏳️ Yes, forfeit',()=>{ff=false;order('duelact',{act:'forfeit'})},'mb go'),btn('Keep fighting',()=>{ff=false;lastSig='';draw()},'mb ghost'))}
+else if(!S.myTurn)box.append(el('p','mnote','Your move comes after theirs. If they run out of time, you win.'));return}
+if(st.incoming&&st.incoming.exp>Date.now()){const I=st.incoming;box.append(el('p','','⚔️ '+disp(I.name)+' challenges you!'+(I.bet?'\n💰 Bet: 🪙 '+I.bet.toLocaleString()+' each':'')));box.lastChild.style.whiteSpace='pre-wrap';
+box.append(btn('✅ Accept',()=>order('duelaccept'),'mb go'),btn('❌ Decline',()=>order('dueldecline'),'mb ghost'),el('p','mnote','Expires in '+secs(I.exp)+'s'));return}
+if(st.result&&st.result.ts>seen){const t=el('p','',strip(st.result.text));t.style.whiteSpace='pre-wrap';box.append(el('p','','🏁 Duel finished'),t,btn('OK',()=>{seen=st.result.ts;try{localStorage.setItem('divduelseen',String(seen))}catch(e){}lastSig='';draw()},'mb go'));return}
+if(st.outgoing&&st.outgoing.exp>Date.now()){box.append(el('p','','⏳ Waiting for '+disp(st.outgoing.name)+' to accept… '+secs(st.outgoing.exp)+'s'));return}
+if(picking){box.append(el('p','','Duel '+disp(picking.name)+' · pick a bet (both pay it, the winner takes it)'));
+for(const b of [0,100,1000,10000,100000,1000000])box.append(btn(b?'🪙 '+b.toLocaleString():'🕊️ No bet, for honor',()=>order('duel',{to:picking.u,bet:b},()=>{picking=null}),'mb'));
+box.append(btn('◀ Back',()=>{picking=null;lastSig='';draw()},'mb ghost'));return}
+box.append(el('p','','Challenge a real hunter. They get a message on WhatsApp and can accept there or in this app.'));
+const inp=el('input');inp.placeholder='Type part of a hunter’s name';inp.value=q;inp.style.cssText='width:100%;box-sizing:border-box;margin:8px 0';let tm=0;inp.oninput=()=>{q=inp.value;clearTimeout(tm);tm=setTimeout(search,350)};box.append(inp);
+if(found===null){box.append(el('p','mnote','Loading hunters…'));search()}else if(!found.length)box.append(el('p','mnote','No hunter found.'));
+else for(const u of found)box.append(btn('🧑 '+disp(u.name)+' · Lv '+u.level,()=>{picking=u;lastSig='';draw()},'mb'))}
+async function poll(){if(!alive()){stop();return}try{st=(await post(DUEL_API+'/state',{jid:L.jid,token:L.token})).data||{}}catch(e){}
+const S=st.state,sig=JSON.stringify([st.active,S&&[S.myTurn,S.me.hp,S.foe.hp,S.round,S.log,S.me.mp],st.incoming&&st.incoming.exp,st.outgoing&&st.outgoing.exp,st.result&&st.result.ts,note,busy,ff,seen,picking&&picking.u,found&&found.length]);
+if(sig!==lastSig){lastSig=sig;draw()}}
+openCustom('⚔️ Duels',box);draw();poll();pollT=setInterval(poll,2000);tickT=setInterval(()=>{const d=box.querySelector('#dsec');if(d&&st.state)d.textContent=secs(st.state.deadline)+'s'},1000)}
+const FLOW={pet:petsFlow,army:armyFlow,guild:guildFlow,market:liveMarketFlow,party:partyFlow,duel:liveDuelFlow,pvp:duelFlow,gift:liveGiftFlow,npc:npcFlow,title:titleFlow,races:raceFlow,changerace:raceFlow,hybrid:raceFlow,aura:auraFlow,reforge:reforgeFlow,mend:mendFlow,sell:sellFlow,gems:gemFlow,vipshop:vipFlow,top:boardFlow,skills:skillsFlow};
 /* ================= ACCOUNT: keypad link, refresh, unlink, backup, install ================= */
 const linked=()=>{try{return !!JSON.parse(localStorage.getItem('divlink')||'null')}catch(e){return false}};
 function digitPad(title,len,fn,info,extra){let v='';const box=el('div','mn');if(info)box.append(el('p','mnote',info));const show=el('div','codeshow','______');box.append(show);
