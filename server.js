@@ -62,6 +62,16 @@ let chatSends = 0;
 const MUTED = new Set(String(process.env.DIV_CHAT_MUTED || '').split(',').map((x) => x.trim()).filter(Boolean));   // jids, comma separated
 const LONE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;   // half characters break the database JSON
 const clean = (s, n, plain) => Array.from((plain ? String(s || '').normalize('NFKC') : String(s || '')).replace(LONE, '').replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, n).join('');
+const muteCache = new Map();
+async function isMuted(jid) {
+  if (MUTED.has(String(jid))) return true;
+  const c = muteCache.get(jid);
+  if (c && Date.now() - c.at < 30000) return c.m;
+  let m = false;
+  try { const { data } = await sb.from('div_mutes').select('until').eq('jid', String(jid)).maybeSingle(); m = !!data && (!data.until || new Date(data.until).getTime() > Date.now()); } catch (e) { console.error('mute check', e?.message || e); }
+  muteCache.set(jid, { m, at: Date.now() });
+  return m;
+}
 async function authed(jid, token) {
   if (!jid || !token) return false;
   const { data: row, error } = await sb.from('div_sync').select('token_hash').eq('jid', String(jid)).maybeSingle();
@@ -78,7 +88,7 @@ app.post('/api/div/chat/send', cors, async (req, res) => {
     if (!text) return res.status(400).json({ error: 'Type a message first.' });
     if (limited(req.ip, false)) return res.status(429).json({ error: 'Too many tries. Wait a few minutes.' });
     if (!(await authed(jid, token))) { limited(req.ip, true); return res.status(403).json({ error: 'Link your WhatsApp hero first (Hero > Link WhatsApp hero).' }); }
-    if (MUTED.has(String(jid))) return res.status(403).json({ error: 'You are muted in world chat.' });
+    if (await isMuted(jid)) return res.status(403).json({ error: 'You are muted in world chat.' });
     if (Date.now() - (chatLast.get(jid) || 0) < 2000) return res.status(429).json({ error: 'Slow down a little.' });
     chatLast.set(jid, Date.now());
     const { data, error } = await sb.from('div_chat').insert({ jid: String(jid), name, text }).select('id').single();
@@ -86,6 +96,21 @@ app.post('/api/div/chat/send', cors, async (req, res) => {
     if (++chatSends % 50 === 0) sb.from('div_chat').delete().lt('id', data.id - 500).then(() => {}, () => {});   // keep about the last 500
     res.json({ ok: true, id: data.id });
   } catch (e) { console.error('chat send', e); res.status(500).json({ error: 'Server error.' }); }
+});
+
+app.options('/api/div/chat/report', cors);
+app.post('/api/div/chat/report', cors, async (req, res) => {
+  try {
+    const { jid, token } = req.body || {}, id = parseInt(req.body?.id, 10);
+    if (limited(req.ip, false)) return res.status(429).json({ error: 'Too many tries. Wait a few minutes.' });
+    if (!id || !(await authed(jid, token))) { limited(req.ip, true); return res.status(403).json({ error: 'Link your WhatsApp hero first.' }); }
+    const { data: msg } = await sb.from('div_chat').select('jid').eq('id', id).maybeSingle();
+    if (!msg) return res.status(404).json({ error: 'That message is gone.' });
+    if (msg.jid === String(jid)) return res.status(400).json({ error: 'That is your own message.' });
+    const { error } = await sb.from('div_reports').upsert({ msg_id: id, reporter: String(jid) });
+    if (error) { console.error('report', error); return res.status(500).json({ error: 'Server error: ' + error.message }); }
+    res.json({ ok: true });
+  } catch (e) { console.error('report', e); res.status(500).json({ error: 'Server error.' }); }
 });
 
 app.options('/api/div/chat/list', cors);
