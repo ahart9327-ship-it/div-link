@@ -7992,7 +7992,7 @@ function hero(s){s.append(hero$());const S=p.stats||{},c=el('div','card');c.appe
 for(const[k,n]of [['str','Strength'],['agi','Agility'],['int','Intellect'],['vit','Vitality'],['per','Perception']]){const r=el('div','row');r.append(el('b','',n),el('span','v',S[k]),btn('+1',()=>run('add '+k+' 1'),'mini'),btn('+5',()=>run('add '+k+' 5'),'mini'));c.append(r)}s.append(c,head('Character'));
 const g=el('div','grid');g.append(tile('📖','Profile','Details','profile'),tile('✨','Skills','Your abilities','skills'),tile('🎒','Bag','Items & gear','inv'),tile('🎭','Classes','Browse','class'),tile('🎲','Awaken','Roll a class','awaken'),tile('🛡️','Gear','Equipment','gear'),tile('🐾','Pets','Companions','pet'),tile('👻','Army','Shadow army','army'),tile('🔨','Craft','Make gear','craft'),tile('🧿','Mastery','Class skills','mastery'),tile('🏅','Titles','Your titles','title'),tile('🏆','Achievements','Progress','ach'),tile('🧬','Races','Race perks','races'),tile('📚','Library','Books & skills','library'),tile('🔨','Reforge','Re-roll stats','reforge'),tile('🛠️','Mend','Repair gear','mend'),tile('💰','Sell gear','Sell spares','sell'),tile('💎','Gem shop','Spend gems','gems'),tile('⭐','VIP','VIP & Ultra','vipshop'),tile('🔮','Aura','VIP aura','aura'),tile('🔄','Change race','Race & hybrid','changerace'));s.append(g,head('Account'));
 const a=el('div','card'),sel=el('select');for(const[v,l]of [['none','Normal'],['vip','VIP'],['ultra','Ultra']]){const o=el('option','',l);o.value=v;sel.append(o)}sel.value=window.VIP;sel.onchange=()=>{window.VIP=sel.value;try{localStorage.divvip=sel.value}catch(e){}};
-a.append(el('small','','VIP preview'),sel,btn('🔗 Link WhatsApp hero',linkPanel,'ghost'),...(linked()?[btn('📲 Send to WhatsApp',pushHero,'go'),btn('🔄 Refresh from WhatsApp',refreshFlow,'go'),btn('⛓️‍💥 Unlink WhatsApp',unlinkFlow,'ghost')]:[]),btn('☁️ Save cloud backup',()=>cloudSave(),'ghost'),btn('☁️ Restore cloud backup',cloudRestore,'ghost'),btn('💾 Download backup file',backupFile,'ghost'),btn('📂 Restore from backup file',restoreFile,'ghost'),btn('📋 Copy backup code',exportHero,'ghost'),btn('📲 Install app',installApp,'ghost'));
+a.append(el('small','','VIP preview'),sel,btn('🔗 Link WhatsApp hero',linkPanel,'ghost'),...(linked()?[btn('📲 Send to WhatsApp',pushHero,'go'),el('p','mnote',syncLabel()),btn('🔁 Auto-sync: '+(autoOn()?'ON':'OFF'),()=>{try{localStorage.setItem('divauto',autoOn()?'0':'1')}catch(e){}toast('Auto-sync '+(autoOn()?'on':'off'));render()},'ghost'),btn('🔄 Refresh from WhatsApp',refreshFlow,'go'),btn('⛓️‍💥 Unlink WhatsApp',unlinkFlow,'ghost')]:[]),btn('☁️ Save cloud backup',()=>cloudSave(),'ghost'),btn('☁️ Restore cloud backup',cloudRestore,'ghost'),btn('💾 Download backup file',backupFile,'ghost'),btn('📂 Restore from backup file',restoreFile,'ghost'),btn('📋 Copy backup code',exportHero,'ghost'),btn('📲 Install app',installApp,'ghost'));
 const rs=btn(armed?'⚠️ Tap again to erase hero':'🗑️ New hero',function(){if(armed){try{localStorage.removeItem('divfs')}catch(e){}location.reload()}armed=1;this.textContent='⚠️ Tap again to erase hero'},'ghost danger');a.append(rs);s.append(a)}
 function world(s){const G=(t,a)=>{s.append(head(t));const g=el('div','grid');for(const[i,l,sub,c]of a)g.append(tile(i,l,sub,c));s.append(g)};
 G('Travel',[['🗺️','Map','All places','map'],['📍','Here','Where you are','here'],['🧭','Travel','Move on','travel'],['🌦️','Weather','Day & night','weather']]);
@@ -8004,7 +8004,7 @@ const PL='/data/rpg/divinity_players.json',WL='/data/rpg/rpg_wallet.json',wait=m
 const getFS=()=>{try{return JSON.parse(localStorage.getItem('divfs')||'{}')}catch(e){return{}}},rd=(f,k)=>{try{return JSON.parse(f[k]||'[]')}catch(e){return[]}};
 const LINK_API=/^https?:/.test(location.protocol)?'/api/div/redeem':'https://div-link-1.onrender.com/api/div/redeem';
 function linkPanelText(){const t=el('input');t.id='lk';t.type='text';t.inputMode='numeric';t.autocomplete='one-time-code';t.placeholder='6-digit code';t.style.cssText='width:100%;font-size:26px;letter-spacing:.3em;text-align:center;box-sizing:border-box';openCustom('Link WhatsApp hero',el('p','','In your private chat with the bot send .div link, then type the 6-digit code it gives you.'),t,btn('⬇️ Import hero',importCode,'go'))}
-function saveHero(o,wa,keepBase){try{if(wa&&wa.token){localStorage.setItem('divlink',JSON.stringify({jid:wa.jid,token:wa.token}));if(keepBase)localStorage.removeItem('divbase');else localStorage.setItem('divbase',JSON.stringify({level:o.level,floor:o.floor,gold:Math.floor(o.gold||0)}))}else localStorage.removeItem('divlink')}catch(e){}const f=getFS(),d=o.data;d.jid=J;d.companion=null;d.name=d.name||o.name;const put=(k,key,row)=>{const a=rd(f,k).filter(r=>r[key]!==J);a.push(row);f[k]=JSON.stringify(a)};
+function saveHero(o,wa,keepBase){try{if(wa&&wa.token){localStorage.setItem('divlink',JSON.stringify({jid:wa.jid,token:wa.token}));if(keepBase)localStorage.removeItem('divbase');else localStorage.setItem('divbase',JSON.stringify({level:o.level,floor:o.floor,gold:Math.floor(o.gold||0)}));const old=getSync()||{};setSync({rev:+(o.data&&o.data.rev)||0,hash:null,pulls:old.pulls||[],last:Date.now()})}else localStorage.removeItem('divlink')}catch(e){}const f=getFS(),d=o.data;d.jid=J;d.companion=null;d.name=d.name||o.name;const put=(k,key,row)=>{const a=rd(f,k).filter(r=>r[key]!==J);a.push(row);f[k]=JSON.stringify(a)};
 put(PL,'jid',{jid:J,name:o.name,level:o.level,floor:o.floor,data:d,_id:'wa'+Date.now().toString(36)});put(WL,'waId',{waId:J,gold:Math.max(0,Math.floor(o.gold||0)),seeded:true,_id:'wg'+Date.now().toString(36)});
 try{localStorage.setItem('divfs',JSON.stringify(f))}catch(e){return alert0('Could not save the hero in this browser.')}location.reload()}
 async function importCode(pre){const raw=String(pre||($('lk')&&$('lk').value)||'').trim(),dig=raw.replace(/\D/g,'');
@@ -8019,9 +8019,9 @@ async function pushHero(){const L=(()=>{try{return JSON.parse(localStorage.getIt
 if(!L||!L.token)return openCustom('Send to WhatsApp',el('p','','Link your WhatsApp hero first (Hero, then Link WhatsApp hero). Then you can send your progress back.'));
 const f=getFS(),r=rd(f,PL).find(x=>x.jid===J),g=rd(f,WL).find(x=>x.waId===J);if(!r)return;const out=el('p','err');
 openCustom('Send to WhatsApp',el('p','','Sending your hero to the bot…'),out);let x,j;
-try{x=await fetch(LINK_API.replace('redeem','push'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jid:L.jid,token:L.token,hero:{name:r.name,level:r.level,floor:r.floor,gold:g?g.gold:0,data:r.data}})});j=await x.json()}catch(e){out.textContent='Could not reach the server. Try again in a minute.';return}
+try{x=await fetch(LINK_API.replace('redeem','push'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jid:L.jid,token:L.token,hero:{name:r.name,level:r.level,floor:r.floor,gold:g?g.gold:0,data:r.data,pid:(window.__pid=rnd(8))}})});j=await x.json()}catch(e){out.textContent='Could not reach the server. Try again in a minute.';return}
 if(!x.ok||!j.ok){out.textContent=(j&&j.error)||'Could not send ('+x.status+').';return}
-try{setBase(appFp())}catch(e){}$('sbody').textContent='';$('sbody').append(el('p','','✅ Sent! Your WhatsApp hero updates by itself within about 20 seconds and the bot will message you when it is done.'),el('p','','This replaces your WhatsApp hero with the app version, so play in one place at a time.'))}
+try{setBase(appFp());const S0=getSync()||{};S0.pending={pid:window.__pid,hash:heroHash(),at:Date.now()};S0.paused=null;setSync(S0)}catch(e){}$('sbody').textContent='';$('sbody').append(el('p','','✅ Sent! Your WhatsApp hero updates by itself within about 20 seconds and the bot will message you when it is done.'),el('p','','This replaces your WhatsApp hero with the app version, so play in one place at a time.'))}
 async function exportHero(){await wait(450);const f=getFS(),r=rd(f,PL).find(x=>x.jid===J),g=rd(f,WL).find(x=>x.waId===J);if(!r)return;
 const code='DIV1.'+btoa(Array.from(new TextEncoder().encode(JSON.stringify({v:1,name:r.name,level:r.level,floor:r.floor,gold:g?g.gold:0,data:r.data})),c=>String.fromCharCode(c)).join(''));
 const t=el('textarea');t.rows=5;t.readOnly=true;t.value=code;t.onfocus=()=>t.select();openCustom('Hero backup code',el('p','','Copy this to move your hero to another device (Link WhatsApp, then paste).'),t)}
@@ -8298,7 +8298,7 @@ try{r=await placeOrder('pull',{})}catch(e){return openCustom('Could not refresh'
 if(!r.ok||!r.hero)return openCustom('Could not refresh',el('p','err',strip(r.msg||'No hero found on WhatsApp.')),btn('Close',closeSheet,'ghost'));
 const wa=fpOf(r.hero.level,r.hero.floor,r.hero.gold),app=appFp(),base=getBase(),apply=()=>saveHero(r.hero,{jid:L.jid,token:L.token});
 const cmp=el('p','','📱 WhatsApp: '+fpTxt(wa)+'\n📲 This app: '+fpTxt(app));cmp.style.whiteSpace='pre-wrap';
-if(sameFp(wa,app)){setBase(wa);return openCustom('✅ Already in sync',cmp,btn('Close',closeSheet,'ghost'))}
+if(sameFp(wa,app)){setBase(wa);try{const S1=getSync()||{};S1.rev=+(r.hero.data&&r.hero.data.rev)||0;S1.last=Date.now();setSync(S1)}catch(e){}return openCustom('✅ Already in sync',cmp,btn('Close',closeSheet,'ghost'))}
 const appChanged=!base||!sameFp(app,base),waChanged=!base||!sameFp(wa,base);
 if(!appChanged){openCustom('⬇️ Updating from WhatsApp',el('p','','WhatsApp has newer progress and this app has no changes of its own, so the app is being updated…'),cmp);return setTimeout(apply,1000)}
 if(!waChanged)return openCustom('📲 The app is newer',cmp,el('p','mnote','WhatsApp has not changed since the last sync, but this app has. Send the app hero to WhatsApp to keep your progress.'),btn('📲 Send app hero to WhatsApp',pushHero,'go'),btn('⬇️ Use WhatsApp instead (app progress is lost)',()=>sure('Replace the app hero with the WhatsApp hero? App-only progress is lost.',apply,refreshFlow),'ghost'),btn('Close',closeSheet,'ghost'));
@@ -8368,6 +8368,64 @@ async function poll(){if(!alive()){stop();return}try{st=(await post(DUEL_API+'/s
 const S=st.state,sig=JSON.stringify([st.active,S&&[S.myTurn,S.me.hp,S.foe.hp,S.round,S.log,S.me.mp],st.incoming&&st.incoming.exp,st.outgoing&&st.outgoing.exp,st.result&&st.result.ts,note,busy,ff,seen,picking&&picking.u,found&&found.length]);
 if(sig!==lastSig){lastSig=sig;draw()}}
 openCustom('⚔️ Duels',box);draw();poll();pollT=setInterval(poll,2000);tickT=setInterval(()=>{const d=box.querySelector('#dsec');if(d&&st.state)d.textContent=secs(st.state.deadline)+'s'},1000)}
+/* ===== automatic two-way sync with the WhatsApp hero (WhatsApp is the main copy; the app follows it and sends its own progress) ===== */
+const HERO_API=LINK_API.replace('/redeem','/hero'),PUSH_API=LINK_API.replace('/redeem','/push'),CLAIM_API=LINK_API.replace('/redeem','/claim');
+const getSync=()=>{try{return JSON.parse(localStorage.getItem('divsync')||'null')}catch(e){return null}},setSync=s=>{try{localStorage.setItem('divsync',JSON.stringify(s))}catch(e){}};
+const autoOn=()=>{try{return localStorage.getItem('divauto')!=='0'}catch(e){return true}};
+const rnd=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join('');
+const stable=v=>{if(v==null||typeof v!=='object')return typeof v==='number'&&v>1.3e12&&v<2.5e12?0:v;if(Array.isArray(v))return v.map(stable);const o={};for(const k of Object.keys(v).sort()){if(/^(log|lastLog|msgs|rev|jid|_id|famePending|gemsPending)$/.test(k))continue;o[k]=stable(v[k])}return o};
+const fnv=s=>{let x=2166136261;for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,16777619)}return(x>>>0).toString(36)+s.length};
+const heroHash=()=>{const h=appHeroObj();return h?fnv(JSON.stringify(stable({l:h.level,f:h.floor,g:Math.floor(h.gold||0),d:h.data}))):''};
+const toast=t=>{let b=$('synctoast');if(!b){b=el('div');b.id='synctoast';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:86px;max-width:88%;background:#2a2347;color:#fff;padding:8px 14px;border-radius:12px;font-size:13px;z-index:99;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center';document.body.append(b)}b.textContent=t;b.style.opacity='1';clearTimeout(b._t);b._t=setTimeout(()=>{b.style.opacity='0'},4500)};
+const syncLabel=()=>{const S=getSync();if(!chatLink())return'';if(!autoOn())return'🔁 Auto-sync is off. Use Refresh and Send manually.';if(!S||S.rev==null)return'🔁 Auto-sync will check your hero in a moment…';if(S.paused&&Date.now()-S.paused.at<6e5)return'⚠️ Auto-sync paused: '+S.paused.note;return'🔁 Auto-sync on'+(S.last?' · last sync '+Math.max(0,Math.round((Date.now()-S.last)/6e4))+' min ago':'')};
+let autoBusy=false,lastTouch=Date.now();
+['pointerdown','keydown','touchstart'].forEach(e=>addEventListener(e,()=>{lastTouch=Date.now()},{passive:true}));
+async function firstSync(L){let r;try{r=await placeOrder('pull',{})}catch(e){return}if(!r.ok||!r.hero)return;
+const wa=fpOf(r.hero.level,r.hero.floor,r.hero.gold),app=appFp(),rev=+(r.hero.data&&r.hero.data.rev)||0;
+if(sameFp(wa,app)){setSync({rev,hash:null,last:Date.now()});return}
+setSync({rev:null,hash:null,asked:Date.now()});refreshFlow()}
+async function autoPull(L,why,backup){const S=getSync()||{};S.pulls=(S.pulls||[]).filter(t=>Date.now()-t<6e5);
+if(S.pulls.length>=4){S.paused={note:'too many updates in a row, tap Refresh',at:Date.now()};setSync(S);return}
+toast(why==='conflict'?'⚠️ Both changed. Keeping the WhatsApp version…':'🔄 Updating from WhatsApp…');
+let r;try{r=await placeOrder('pull',{})}catch(e){return}if(!r.ok||!r.hero)return;
+if(backup){try{localStorage.setItem('divconflict',JSON.stringify({at:Date.now(),hero:appHeroObj()}))}catch(e){}try{await cloudSave(true)}catch(e){}}
+S.pulls.push(Date.now());setSync(S);await wait(900);saveHero(r.hero,{jid:L.jid,token:L.token})}
+async function autoPush(L,S,hash){const h=appHeroObj();if(!h)return;const pid=rnd(8);
+try{await post(PUSH_API,{jid:L.jid,token:L.token,hero:{name:h.name,level:h.level,floor:h.floor,gold:h.gold,data:h.data,pid,auto:true,baseRev:+S.rev||0}});S.pending={pid,hash,at:Date.now()};setSync(S)}
+catch(e){S.paused={note:e.message,at:Date.now()};setSync(S)}}
+async function autoSync(){const L=chatLink();if(!L||!autoOn()||autoBusy||document.hidden)return;autoBusy=true;
+try{const hash=heroHash();if(!hash)return;let S=getSync();
+if(!S||(S.rev==null&&Date.now()-(S.asked||0)>36e5)){await firstSync(L);return}
+if(S.rev==null)return;
+let st;try{st=await post(HERO_API+'/rev',{jid:L.jid,token:L.token})}catch(e){if(/Link your WhatsApp/.test(e.message)){S.paused={note:'this app is no longer linked (it was linked on another device)',at:Date.now()};setSync(S)}return}
+const wa=+st.rev||0;
+if(S.hash==null){S.hash=hash;S.seen=hash;S.chAt=Date.now();setSync(S)}
+if(S.pending){if(st.push&&st.push.pid===S.pending.pid){const pend=S.pending;S.pending=null;
+ if(st.push.status==='ok'){S.rev=+st.push.rev||wa;S.hash=pend.hash;S.last=Date.now();S.paused=null;setSync(S);toast('✅ Synced to WhatsApp')}
+ else if(st.push.status==='conflict'){setSync(S);return autoPull(L,'conflict',true)}
+ else{S.paused={note:st.push.note||'refused by the bot',at:Date.now()};setSync(S);toast('⚠️ Auto-sync paused: '+S.paused.note)}return}
+ if(Date.now()-S.pending.at>12e4){S.pending=null;setSync(S)}else return}
+const dirty=hash!==S.hash;if(hash!==S.seen){S.seen=hash;S.chAt=Date.now();setSync(S)}
+if(wa>(+S.rev||0)){if(Date.now()-lastTouch<6000)return;return autoPull(L,dirty?'conflict':'wa',dirty)}
+if(dirty&&Date.now()-S.chAt>12000&&!(S.paused&&Date.now()-S.paused.at<6e5))return autoPush(L,S,hash)
+}catch(e){}finally{autoBusy=false}}
+setInterval(autoSync,15000);setTimeout(autoSync,6000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(autoSync,1500)});
+/* ===== start a WhatsApp hero from this app hero (.div claim <code>) ===== */
+async function claimFlow(){const h=appHeroObj();if(!h)return openCustom('🆕 Start my WhatsApp hero',el('p','','There is no hero in this app yet.'),btn('Close',closeSheet,'ghost'));
+const tok=rnd(24);openCustom('🆕 Start my WhatsApp hero',el('p','','Making a code…'));let j;
+try{j=await post(CLAIM_API+'/start',{hero:{name:h.name,level:h.level,floor:h.floor,gold:h.gold,data:h.data},token:tok})}catch(e){return openCustom('Could not start',el('p','err',e.message),btn('Close',closeSheet,'ghost'))}
+const msgTxt='.div claim '+j.code,intro=el('p','','1. Open a PRIVATE chat with the bot on WhatsApp.\n2. Send this exact message:');intro.style.whiteSpace='pre-wrap';
+const big=el('p','',msgTxt);big.style.cssText='font-size:22px;font-weight:800;text-align:center;letter-spacing:.04em;user-select:all;margin:10px 0';
+const st=el('p','mnote','⏳ Waiting for you to send it. This screen finishes by itself. The code works for 10 minutes. Your gold is not copied: it stays the shared wallet of your WhatsApp account.');
+const box=el('div','mn');box.append(intro,big,btn('📋 Copy the message',()=>{try{navigator.clipboard.writeText(msgTxt);toast('Copied')}catch(e){}},'mb ghost'),st);
+openCustom('🆕 Start my WhatsApp hero',box,btn('Cancel',closeSheet,'ghost'));
+let t0=Date.now();const iv=setInterval(async()=>{if(!box.isConnected||Date.now()-t0>6e5){clearInterval(iv);return}
+try{const s=await post(CLAIM_API+'/status',{code:j.code,token:tok});
+if(s.status==='review'){t0=Date.now();st.textContent='🕓 Your hero is bigger than the automatic limit, so the bot owner has to approve it. You will get a WhatsApp message. You can leave this screen open.'}
+else if(s.status==='rejected'){clearInterval(iv);st.textContent='❌ The owner did not approve this import.'}
+else if(s.status==='claimed'){clearInterval(iv);st.textContent='✅ Linked! Syncing…';try{localStorage.setItem('divlink',JSON.stringify({jid:s.jid,token:tok}))}catch(e){}setSync({rev:+s.rev||0,hash:null,last:Date.now()});
+let r;try{r=await placeOrder('pull',{})}catch(e){return location.reload()}if(r.ok&&r.hero)saveHero(r.hero,{jid:s.jid,token:tok});else location.reload()}
+}catch(e){}},2500)}
 const FLOW={pet:petsFlow,army:armyFlow,guild:guildFlow,market:liveMarketFlow,party:partyFlow,duel:liveDuelFlow,pvp:duelFlow,gift:liveGiftFlow,npc:npcFlow,title:titleFlow,races:raceFlow,changerace:raceFlow,hybrid:raceFlow,aura:auraFlow,reforge:reforgeFlow,mend:mendFlow,sell:sellFlow,gems:gemFlow,vipshop:vipFlow,top:boardFlow,skills:skillsFlow};
 /* ================= ACCOUNT: keypad link, refresh, unlink, backup, install ================= */
 const linked=()=>{try{return !!JSON.parse(localStorage.getItem('divlink')||'null')}catch(e){return false}};
@@ -8375,7 +8433,7 @@ function digitPad(title,len,fn,info,extra){let v='';const box=el('div','mn');if(
 const upd=()=>{show.textContent=(v+'______').slice(0,len)};const g=el('div','keys k3');
 for(const k of ['1','2','3','4','5','6','7','8','9','⌫','0','✔']){g.append(btn(k,()=>{if(k=='⌫'){v=v.slice(0,-1)}else if(k=='✔'){if(v.length==len)fn(v)}else if(v.length<len){v+=k;if(v.length==len){upd();return fn(v)}}upd()},'key'))}
 box.append(g);for(const e of extra||[])box.append(e);openCustom(title,box)}
-function linkPanel(){digitPad('Link WhatsApp hero',6,c=>{openCustom('Link WhatsApp hero',el('p','','Linking…'));importCode(c)},'In your private chat with the bot send .div link, then tap the 6 digits it gives you.',[btn('📋 Paste a backup code instead',linkPanelText,'mb ghost')])}
+function linkPanel(){digitPad('Link WhatsApp hero',6,c=>{openCustom('Link WhatsApp hero',el('p','','Linking…'));importCode(c)},'In your private chat with the bot send .div link, then tap the 6 digits it gives you.',[btn('🆕 Start my WhatsApp hero from this app hero',claimFlow,'mb go'),btn('📋 Paste a backup code instead',linkPanelText,'mb ghost')])}
 function unlinkFlow(){sure('Unlink from WhatsApp? Your hero stays in the app, but you can no longer send progress to WhatsApp until you link again.',()=>{try{localStorage.removeItem('divlink')}catch(e){}openCustom('Unlinked',el('p','','✅ Unlinked. Your hero is still here in the app.'));render()},closeSheet)}
 function backupFile(){const f=getFS(),r=rd(f,PL).find(x=>x.jid===J),g=rd(f,WL).find(x=>x.waId===J);if(!r)return openCustom('Backup',el('p','','No hero to back up yet.'));
 const o={v:1,name:r.name,level:r.level,floor:r.floor,gold:g?g.gold:0,data:r.data};const blob=new Blob([JSON.stringify(o)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='divinity-'+String(r.name).replace(/[^\w-]+/g,'_')+'-lv'+r.level+'.json';document.body.append(a);a.click();a.remove();

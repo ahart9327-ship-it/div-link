@@ -47,7 +47,7 @@ app.post('/api/div/push', cors, async (req, res) => {
   if (error) { console.error('push', error); return res.status(500).json({ error: 'Server error: ' + error.message }); }
   const a = Buffer.from(row?.token_hash || ''), b = Buffer.from(sha(token));
   if (!row || a.length !== b.length || !crypto.timingSafeEqual(a, b)) { limited(req.ip, true); return res.status(403).json({ error: 'This app is no longer linked. Send .div link to the bot and link again.' }); }
-  const hp = { name: hero.name, level: hero.level, floor: hero.floor, gold: hero.gold, data: hero.data };
+  const hp = { name: hero.name, level: hero.level, floor: hero.floor, gold: hero.gold, data: hero.data, pid: clean(hero.pid, 40) || null, auto: !!hero.auto, baseRev: hero.baseRev == null ? null : Math.floor(Number(hero.baseRev)) || 0 };
   if (JSON.stringify(hp).length > 900000) return res.status(413).json({ error: 'Save is too big.' });
   lastPush.set(jid, Date.now());
   const { error: e2 } = await sb.from('div_sync').update({ push: hp, pushed_at: new Date().toISOString() }).eq('jid', String(jid));
@@ -293,6 +293,57 @@ app.post('/api/div/duel/state', cors, async (req, res) => {
     res.set('Cache-Control', 'no-store');
     res.json({ ok: true, data: data?.data || {} });
   } catch (e) { console.error('duel state', e); res.status(500).json({ error: 'Server error.' }); }
+});
+
+// ---- Automatic two-way sync: tiny "has the WhatsApp hero changed?" check, and "start a hero from the app" claims ----
+app.options('/api/div/hero/rev', cors);
+app.post('/api/div/hero/rev', cors, async (req, res) => {
+  try {
+    const { jid, token } = req.body || {};
+    if (limited(req.ip, false)) return res.status(429).json({ error: 'Too many tries. Wait a few minutes.' });
+    if (!(await authed(jid, token))) { limited(req.ip, true); return res.status(403).json({ error: 'Link your WhatsApp hero first.' }); }
+    const { data, error } = await sb.from('div_hero').select('rev,push_pid,push_status,push_note,push_rev').eq('jid', String(jid)).maybeSingle();
+    if (error) return res.status(500).json({ error: 'Server error: ' + error.message });
+    res.set('Cache-Control', 'no-store');
+    res.json({ ok: true, rev: Number(data?.rev) || 0, push: data?.push_pid ? { pid: data.push_pid, status: data.push_status, note: data.push_note, rev: Number(data.push_rev) || 0 } : null });
+  } catch (e) { console.error('hero rev', e); res.status(500).json({ error: 'Server error.' }); }
+});
+
+const claimStarts = new Map();
+app.options('/api/div/claim/start', cors);
+app.post('/api/div/claim/start', cors, async (req, res) => {
+  try {
+    const hero = req.body?.hero, token = String(req.body?.token || '');
+    const hits = (claimStarts.get(req.ip) || []).filter((t) => Date.now() - t < 600000);
+    if (hits.length >= 6) return res.status(429).json({ error: 'Too many codes. Wait a few minutes.' });
+    if (!/^[a-f0-9]{32,64}$/.test(token)) return res.status(400).json({ error: 'Bad request.' });
+    if (!hero || typeof hero.data !== 'object' || !hero.data) return res.status(400).json({ error: 'No hero to send.' });
+    const payload = { name: clean(hero.name, 32, false) || 'Hunter', level: hero.level, floor: hero.floor, gold: hero.gold, data: hero.data };
+    if (JSON.stringify(payload).length > 900000) return res.status(413).json({ error: 'Save is too big.' });
+    claimStarts.set(req.ip, [...hits, Date.now()]);
+    sb.from('div_claims').delete().lt('expires_at', new Date(Date.now() - 3600000).toISOString()).then(() => {}, () => {});
+    for (let i = 0; i < 6; i++) {
+      const code = String(crypto.randomInt(100000, 1000000));
+      const { error } = await sb.from('div_claims').insert({ code, payload, token_hash: sha(token), expires_at: new Date(Date.now() + 600000).toISOString() });
+      if (!error) return res.json({ ok: true, code });
+      if (error.code !== '23505') { console.error('claim start', error); return res.status(500).json({ error: 'Server error: ' + error.message }); }
+    }
+    res.status(500).json({ error: 'Could not make a code. Try again.' });
+  } catch (e) { console.error('claim start', e); res.status(500).json({ error: 'Server error.' }); }
+});
+app.options('/api/div/claim/status', cors);
+app.post('/api/div/claim/status', cors, async (req, res) => {
+  try {
+    const code = String(req.body?.code || '').replace(/\D/g, ''), token = String(req.body?.token || '');
+    if (!/^\d{6}$/.test(code) || !token) return res.status(400).json({ error: 'Bad request.' });
+    const { data, error } = await sb.from('div_claims').select('status,jid,note,rev,token_hash,expires_at').eq('code', code).maybeSingle();
+    if (error) return res.status(500).json({ error: 'Server error: ' + error.message });
+    const a = Buffer.from(data?.token_hash || ''), b = Buffer.from(sha(token));
+    if (!data || a.length !== b.length || !crypto.timingSafeEqual(a, b)) return res.status(404).json({ error: 'Code not found.' });
+    const status = data.status === 'pending' && new Date(data.expires_at) < new Date() ? 'expired' : data.status;
+    res.set('Cache-Control', 'no-store');
+    res.json({ ok: true, status, jid: status === 'claimed' ? data.jid : undefined, rev: Number(data.rev) || 0, note: data.note });
+  } catch (e) { console.error('claim status', e); res.status(500).json({ error: 'Server error.' }); }
 });
 
 app.get('/health', (req, res) => res.type('text').send('Divinity link server is running.'));
