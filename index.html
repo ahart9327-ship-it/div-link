@@ -8019,7 +8019,7 @@ async function pushHero(){const L=(()=>{try{return JSON.parse(localStorage.getIt
 if(!L||!L.token)return openCustom('Send to WhatsApp',el('p','','Link your WhatsApp hero first (Hero, then Link WhatsApp hero). Then you can send your progress back.'));
 const f=getFS(),r=rd(f,PL).find(x=>x.jid===J),g=rd(f,WL).find(x=>x.waId===J);if(!r)return;const out=el('p','err');
 openCustom('Send to WhatsApp',el('p','','Sending your hero to the bot…'),out);let x,j;
-try{x=await fetch(LINK_API.replace('redeem','push'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jid:L.jid,token:L.token,hero:{name:r.name,level:r.level,floor:r.floor,gold:g?g.gold:0,data:r.data,pid:(window.__pid=rnd(8))}})});j=await x.json()}catch(e){out.textContent='Could not reach the server. Try again in a minute.';return}
+try{x=await fetch(LINK_API.replace('redeem','push'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jid:L.jid,token:L.token,hero:{name:r.name,level:r.level,floor:r.floor,gold:g?g.gold:0,data:r.data,pid:(window.__pid=hexId(8))}})});j=await x.json()}catch(e){out.textContent='Could not reach the server. Try again in a minute.';return}
 if(!x.ok||!j.ok){out.textContent=(j&&j.error)||'Could not send ('+x.status+').';return}
 try{setBase(appFp());const S0=getSync()||{};S0.pending={pid:window.__pid,hash:heroHash(),at:Date.now()};S0.paused=null;setSync(S0)}catch(e){}$('sbody').textContent='';$('sbody').append(el('p','','✅ Sent! Your WhatsApp hero updates by itself within about 20 seconds and the bot will message you when it is done.'),el('p','','This replaces your WhatsApp hero with the app version, so play in one place at a time.'))}
 async function exportHero(){await wait(450);const f=getFS(),r=rd(f,PL).find(x=>x.jid===J),g=rd(f,WL).find(x=>x.waId===J);if(!r)return;
@@ -8255,7 +8255,7 @@ openCustom(r.name,t,...(r.mine?[btn('↩️ Cancel this listing',()=>sure('Cance
 const draw=()=>{list.textContent='';const t=q.value.trim().toLowerCase(),f=rows.filter(r=>!t||(r.name+' '+(r.rarity||'')+' '+(r.slot||'')+' '+r.kind).toLowerCase().includes(t));
 if(!f.length)list.append(el('p','mnote',rows.length?'No match.':'Nothing for sale yet. Tap 🏷️ Sell an item to be the first.'));
 for(const r of f.slice(0,60))list.append(btn((r.mine?'🏷️ ':r.kind==='gear'?'🛡️ ':r.kind==='potion'?'🧪 ':'📦 ')+r.name+(r.qty>1?' ×'+r.qty:'')+' · 🪙 '+short(r.price),()=>detail(r),'mb'))};
-q.oninput=draw;box.append(btn('🏷️ Sell an item',sellFlow,'mb go'),q,list,foot,btn('🔄 Refresh',liveMarketFlow,'mb ghost'),btn('🏠 App-only market (offline)',marketFlow,'mb ghost'));openCustom('🛒 Live market',box);
+q.oninput=draw;box.append(btn('🏷️ Sell an item',marketSellFlow,'mb go'),q,list,foot,btn('🔄 Refresh',liveMarketFlow,'mb ghost'),btn('🏠 App-only market (offline)',marketFlow,'mb ghost'));openCustom('🛒 Live market',box);
 post(MARKET_API,{jid:L.jid}).then(j=>{rows=j.rows;const m=j.updated?Math.max(0,Math.round((Date.now()-new Date(j.updated).getTime())/6e4)):null;foot.textContent='Real listings from the bot'+(m==null?'':' · updated '+(m<1?'just now':m+' min ago'))+'. Tap 🏷️ Sell an item to list from your WhatsApp bag.';draw()}).catch(e=>{foot.textContent='';foot.className='err';foot.textContent='Could not load the market: '+e.message})}
 function liveGiftFlow(){const L=chatLink();if(!L)return giftFlow();
 const inp=el('input'),list=el('div');inp.placeholder='Type part of a hunter’s name';inp.style.cssText='width:100%;box-sizing:border-box;margin-bottom:8px';let tm=0;
@@ -8304,7 +8304,7 @@ if(!appChanged){openCustom('⬇️ Updating from WhatsApp',el('p','','WhatsApp h
 if(!waChanged)return openCustom('📲 The app is newer',cmp,el('p','mnote','WhatsApp has not changed since the last sync, but this app has. Send the app hero to WhatsApp to keep your progress.'),btn('📲 Send app hero to WhatsApp',pushHero,'go'),btn('⬇️ Use WhatsApp instead (app progress is lost)',()=>sure('Replace the app hero with the WhatsApp hero? App-only progress is lost.',apply,refreshFlow),'ghost'),btn('Close',closeSheet,'ghost'));
 openCustom('⚠️ Both changed',cmp,el('p','mnote','Both WhatsApp and this app changed since the last sync. Pick the one to keep. The other one is overwritten.'),btn('⬇️ Keep WhatsApp (replace the app hero)',()=>sure('Keep the WhatsApp hero and replace the app hero?',apply,refreshFlow),'go'),btn('📲 Keep the app (replace WhatsApp)',()=>sure('Keep the app hero and replace your WhatsApp hero?',pushHero,refreshFlow),'ghost'),btn('Close',closeSheet,'ghost'))}
 /* ===== sell from the app (the bot lists the item from your real WhatsApp bag) ===== */
-async function sellFlow(){openCustom('🏷️ Sell an item',el('p','','Loading your WhatsApp bag…'));let r;
+async function marketSellFlow(){openCustom('🏷️ Sell an item',el('p','','Loading your WhatsApp bag…'));let r;
 try{r=await placeOrder('sellables',{})}catch(e){return openCustom('Could not load',el('p','err',e.message),btn('◀ Back',liveMarketFlow,'ghost'))}
 if(!r.ok)return openCustom('Could not load',el('p','err',strip(r.msg||'')),btn('◀ Back',liveMarketFlow,'ghost'));
 const items=r.items||[],box=el('div','mn'),q=el('input'),list=el('div');q.placeholder='Search your bag';q.style.cssText='width:100%;box-sizing:border-box;margin-bottom:8px';
@@ -8313,8 +8313,8 @@ if(!f.length)list.append(el('p','mnote',items.length?'No match.':'Nothing sellab
 for(const i of f.slice(0,60))list.append(btn((i.t=='gear'?'🛡️ ':i.t=='potion'?'🧪 ':'📦 ')+i.name+(i.qty>1?' ×'+i.qty:'')+(i.slot?' · '+i.slot:''),()=>sellPick(i),'mb'))};
 q.oninput=draw;box.append(q,list,el('p','mnote','Equipped gear is not listed. A 5% fee is taken when it sells. Listings last 7 days.'),btn('◀ Back',liveMarketFlow,'ghost'));openCustom('🏷️ Sell an item',box);draw()}
 function sellPick(it){const askPrice=qty=>amounts('Price'+(qty>1?' for all '+qty:'')+': '+it.name,[100,1000,10000,100000,1000000,10000000,100000000],n=>sure('List '+(qty>1?qty+' × ':'')+it.name+' for 🪙 '+n.toLocaleString()+'?',()=>doSell(it,qty,n),()=>sellPick(it)),()=>sellPick(it),it.stats?statTxt(it.stats):'');
-if(it.qty>1){const o=[...new Set([1,Math.min(5,it.qty),Math.min(10,it.qty),it.qty])];return picker('How many ×'+it.qty+'?',o.map(n=>['📦 '+n,()=>askPrice(n)]),sellFlow)}askPrice(1)}
-async function doSell(it,qty,price){openCustom('Listing…',el('p','','Asking the bot…'));try{showResult(await placeOrder('sell',{k:it.t,ref:it.ref,qty,price}))}catch(e){openCustom('Could not list',el('p','err',e.message),btn('◀ Back',sellFlow,'ghost'))}}
+if(it.qty>1){const o=[...new Set([1,Math.min(5,it.qty),Math.min(10,it.qty),it.qty])];return picker('How many ×'+it.qty+'?',o.map(n=>['📦 '+n,()=>askPrice(n)]),marketSellFlow)}askPrice(1)}
+async function doSell(it,qty,price){openCustom('Listing…',el('p','','Asking the bot…'));try{showResult(await placeOrder('sell',{k:it.t,ref:it.ref,qty,price}))}catch(e){openCustom('Could not list',el('p','err',e.message),btn('◀ Back',marketSellFlow,'ghost'))}}
 /* ===== cloud backup of the app hero ===== */
 const BK_API=LINK_API.replace('/redeem','/backup');
 function appHeroObj(){const f=getFS(),r=rd(f,PL).find(x=>x.jid===J),g=rd(f,WL).find(x=>x.waId===J);return r?{name:r.name,level:r.level,floor:r.floor,gold:g?g.gold:0,data:r.data}:null}
@@ -8372,7 +8372,7 @@ openCustom('⚔️ Duels',box);draw();poll();pollT=setInterval(poll,2000);tickT=
 const HERO_API=LINK_API.replace('/redeem','/hero'),PUSH_API=LINK_API.replace('/redeem','/push'),CLAIM_API=LINK_API.replace('/redeem','/claim');
 const getSync=()=>{try{return JSON.parse(localStorage.getItem('divsync')||'null')}catch(e){return null}},setSync=s=>{try{localStorage.setItem('divsync',JSON.stringify(s))}catch(e){}};
 const autoOn=()=>{try{return localStorage.getItem('divauto')!=='0'}catch(e){return true}};
-const rnd=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join('');
+const hexId=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join('');
 const stable=v=>{if(v==null||typeof v!=='object')return typeof v==='number'&&v>1.3e12&&v<2.5e12?0:v;if(Array.isArray(v))return v.map(stable);const o={};for(const k of Object.keys(v).sort()){if(/^(log|lastLog|msgs|rev|jid|_id|famePending|gemsPending)$/.test(k))continue;o[k]=stable(v[k])}return o};
 const fnv=s=>{let x=2166136261;for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,16777619)}return(x>>>0).toString(36)+s.length};
 const heroHash=()=>{const h=appHeroObj();return h?fnv(JSON.stringify(stable({l:h.level,f:h.floor,g:Math.floor(h.gold||0),d:h.data}))):''};
@@ -8390,7 +8390,7 @@ toast(why==='conflict'?'⚠️ Both changed. Keeping the WhatsApp version…':'�
 let r;try{r=await placeOrder('pull',{})}catch(e){return}if(!r.ok||!r.hero)return;
 if(backup){try{localStorage.setItem('divconflict',JSON.stringify({at:Date.now(),hero:appHeroObj()}))}catch(e){}try{await cloudSave(true)}catch(e){}}
 S.pulls.push(Date.now());setSync(S);await wait(900);saveHero(r.hero,{jid:L.jid,token:L.token})}
-async function autoPush(L,S,hash){const h=appHeroObj();if(!h)return;const pid=rnd(8);
+async function autoPush(L,S,hash){const h=appHeroObj();if(!h)return;const pid=hexId(8);
 try{await post(PUSH_API,{jid:L.jid,token:L.token,hero:{name:h.name,level:h.level,floor:h.floor,gold:h.gold,data:h.data,pid,auto:true,baseRev:+S.rev||0}});S.pending={pid,hash,at:Date.now()};setSync(S)}
 catch(e){S.paused={note:e.message,at:Date.now()};setSync(S)}}
 async function autoSync(){const L=chatLink();if(!L||!autoOn()||autoBusy||document.hidden)return;autoBusy=true;
@@ -8412,7 +8412,7 @@ if(dirty&&Date.now()-S.chAt>12000&&!(S.paused&&Date.now()-S.paused.at<6e5))retur
 setInterval(autoSync,15000);setTimeout(autoSync,6000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(autoSync,1500)});
 /* ===== start a WhatsApp hero from this app hero (.div claim <code>) ===== */
 async function claimFlow(){const h=appHeroObj();if(!h)return openCustom('🆕 Start my WhatsApp hero',el('p','','There is no hero in this app yet.'),btn('Close',closeSheet,'ghost'));
-const tok=rnd(24);openCustom('🆕 Start my WhatsApp hero',el('p','','Making a code…'));let j;
+const tok=hexId(24);openCustom('🆕 Start my WhatsApp hero',el('p','','Making a code…'));let j;
 try{j=await post(CLAIM_API+'/start',{hero:{name:h.name,level:h.level,floor:h.floor,gold:h.gold,data:h.data},token:tok})}catch(e){return openCustom('Could not start',el('p','err',e.message),btn('Close',closeSheet,'ghost'))}
 const msgTxt='.div claim '+j.code,intro=el('p','','1. Open a PRIVATE chat with the bot on WhatsApp.\n2. Send this exact message:');intro.style.whiteSpace='pre-wrap';
 const big=el('p','',msgTxt);big.style.cssText='font-size:22px;font-weight:800;text-align:center;letter-spacing:.04em;user-select:all;margin:10px 0';
